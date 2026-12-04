@@ -1,40 +1,39 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Plus, Search, Trash, WarningTriangle, CheckCircle } from 'iconoir-react';
+import type { CalibrationListItem } from '@/lib/api';
 
-interface BatchSummary {
-  id: string;
-  title: string;
-  instrument: string;
-  analytes: string[];
-  sampleCount: number;
-  qcStatus: 'PASSED' | 'INVALID_QC';
-  createdAt: string;
-}
-
-const INITIAL_BATCHES: BatchSummary[] = [
+const INITIAL_BATCHES: CalibrationListItem[] = [
   {
-    id: 'batch-demo-1',
+    id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
     title: 'ICP-MS Heavy Metals Analysis: White Rice',
     instrument: 'ICP-MS',
-    analytes: ['Al', 'Pb'],
-    sampleCount: 6,
     qcStatus: 'INVALID_QC',
-    createdAt: '11 Nov 2026 13:45',
+    createdAt: '2026-11-11T13:45:00.000Z',
   },
   {
-    id: 'batch-demo-2',
+    id: 'a2c4e6f8-1b3d-4c5e-8f9a-0b1c2d3e4f5a',
     title: 'AAS Cadmium Method Validation: Industrial Wastewater',
     instrument: 'AAS',
-    analytes: ['Cd'],
-    sampleCount: 14,
     qcStatus: 'PASSED',
-    createdAt: '08 Nov 2026 09:20',
+    createdAt: '2026-11-08T09:20:00.000Z',
   },
 ];
 
+function formatBatchDate(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function CalibrationListPage() {
-  const [batches, setBatches] = useState<BatchSummary[]>(INITIAL_BATCHES);
+  const [batches, setBatches] = useState<CalibrationListItem[]>(INITIAL_BATCHES);
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredBatches = batches.filter(
@@ -127,8 +126,6 @@ export default function CalibrationListPage() {
                 <tr>
                   <th scope="col" className="p-3 font-semibold">Batch Title</th>
                   <th scope="col" className="p-3 font-semibold">Instrument</th>
-                  <th scope="col" className="p-3 font-semibold">Analytes</th>
-                  <th scope="col" className="p-3 font-semibold text-right">Samples</th>
                   <th scope="col" className="p-3 font-semibold text-center">QC Status</th>
                   <th scope="col" className="p-3 font-semibold">Run Date</th>
                   <th scope="col" className="p-3 font-semibold text-center">
@@ -152,19 +149,6 @@ export default function CalibrationListPage() {
                         {batch.instrument}
                       </span>
                     </td>
-                    <td className="p-3 font-mono text-slate-700">
-                      <div className="flex gap-1 flex-wrap">
-                        {batch.analytes.map((a) => (
-                          <span
-                            key={a}
-                            className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-medium"
-                          >
-                            {a}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="p-3 text-right font-mono text-slate-700">{batch.sampleCount}</td>
                     <td className="p-3 text-center">
                       {batch.qcStatus === 'PASSED' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -178,7 +162,9 @@ export default function CalibrationListPage() {
                         </span>
                       )}
                     </td>
-                    <td className="p-3 font-mono text-slate-600 text-[11px]">{batch.createdAt}</td>
+                    <td className="p-3 font-mono text-slate-600 text-[11px]">
+                      {formatBatchDate(batch.createdAt)}
+                    </td>
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button

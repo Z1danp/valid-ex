@@ -1,14 +1,18 @@
 import { Plus, Xmark, EditPencil, WarningTriangle, ArrowRight } from 'iconoir-react';
 import { useState } from 'react';
-import type { components } from '@valid-ex/contracts';
+import type {
+  CalibrationBatchRequest,
+  InputMode,
+  InstrumentType,
+  MetrologyUnits,
+  QCCriteriaProfile,
+} from '@/lib/api';
 
-// OpenAPI types
-type SolutionConcUnit = components['schemas']['MetrologyUnits']['solutionConcUnit'];
-type SignalUnit = components['schemas']['MetrologyUnits']['signalUnit'];
-type InputMode = components['schemas']['InputMode'];
-type Instrument = components['schemas']['InstrumentType'];
-type Title = components['schemas']['CalibrationBatchRequest']['title'];
-type Analytes = components['schemas']['CalibrationBatchRequest']['analytes'];
+type SolutionConcUnit = MetrologyUnits['solutionConcUnit'];
+type SolidResultUnit = MetrologyUnits['solidResultUnit'];
+type WeightUnit = MetrologyUnits['weightUnit'];
+type VolumeUnit = MetrologyUnits['volumeUnit'];
+type SignalUnit = MetrologyUnits['signalUnit'];
 
 interface MetadataWizardProps {
   editingAnalyte: string | null;
@@ -16,20 +20,29 @@ interface MetadataWizardProps {
   analyteError?: string | null;
   setStep: (step: 1 | 2 | 3) => void;
   canProceedToStep2: boolean;
-  title: Title;
-  setTitle: (title: Title) => void;
-  instrument: Instrument;
-  setInstrument: (instrument: Instrument) => void;
+  title: CalibrationBatchRequest['title'];
+  setTitle: (title: CalibrationBatchRequest['title']) => void;
+  instrument: InstrumentType;
+  setInstrument: (instrument: InstrumentType) => void;
   inputMode: InputMode;
   setInputMode: (inputMode: InputMode) => void;
   unit: SolutionConcUnit;
   setUnit: (unit: SolutionConcUnit) => void;
-  analytes: Analytes;
+  solidResultUnit: SolidResultUnit;
+  setSolidResultUnit: (unit: SolidResultUnit) => void;
+  weightUnit: WeightUnit;
+  setWeightUnit: (unit: WeightUnit) => void;
+  volumeUnit: VolumeUnit;
+  setVolumeUnit: (unit: VolumeUnit) => void;
+  signalUnit: SignalUnit;
+  setSignalUnit: (signalUnit: SignalUnit) => void;
+  qcProfileId: CalibrationBatchRequest['qcProfileId'];
+  setQcProfileId: (id: CalibrationBatchRequest['qcProfileId']) => void;
+  qcProfiles: QCCriteriaProfile[];
+  analytes: CalibrationBatchRequest['analytes'];
   onAddAnalyte: (rawSymbol: string) => void;
   handleRenameAnalyte: (oldSymbol: string, newSymbolRaw: string) => void;
   handleRemoveAnalyte: (symbol: string) => void;
-  setSignalUnit: (signalUnit: SignalUnit) => void;
-  signalUnit: SignalUnit;
 }
 
 export default function MetadataWizard({
@@ -46,12 +59,21 @@ export default function MetadataWizard({
   setInputMode,
   unit,
   setUnit,
+  solidResultUnit,
+  setSolidResultUnit,
+  weightUnit,
+  setWeightUnit,
+  volumeUnit,
+  setVolumeUnit,
+  signalUnit,
+  setSignalUnit,
+  qcProfileId,
+  setQcProfileId,
+  qcProfiles,
   analytes,
   onAddAnalyte,
   handleRenameAnalyte,
   handleRemoveAnalyte,
-  setSignalUnit,
-  signalUnit,
 }: MetadataWizardProps) {
   const [newAnalyteInput, setNewAnalyteInput] = useState('');
 
@@ -84,13 +106,16 @@ export default function MetadataWizard({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="batch-instrument" className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="batch-instrument"
+                className="block text-xs font-medium text-slate-700"
+              >
                 Instrument
               </label>
               <select
                 id="batch-instrument"
                 value={instrument}
-                onChange={(e) => setInstrument(e.target.value as Instrument)}
+                onChange={(e) => setInstrument(e.target.value as InstrumentType)}
                 className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               >
                 <option value="ICP-MS">ICP-MS</option>
@@ -102,15 +127,16 @@ export default function MetadataWizard({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="batch-input-mode" className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="batch-input-mode"
+                className="block text-xs font-medium text-slate-700"
+              >
                 Input Mode
               </label>
               <select
                 id="batch-input-mode"
                 value={inputMode}
-                onChange={(e) =>
-                  setInputMode(e.target.value as 'raw_signal' | 'in_vial_concentration')
-                }
+                onChange={(e) => setInputMode(e.target.value as InputMode)}
                 className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               >
                 <option value="raw_signal">Raw Signal</option>
@@ -119,50 +145,123 @@ export default function MetadataWizard({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="batch-signal-unit" className="block text-xs font-medium text-slate-700">
-              Raw Signal Unit
-            </label>
-            <select
-              id="batch-signal-unit"
-              value={signalUnit}
-              onChange={(e) => setSignalUnit(e.target.value as SignalUnit)}
-              className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-            >
-              <option value="cps">cps</option>
-              <option value="abs">absorbance</option>
-              <option value="intensity">intensity</option>
-              <option value="peak_area">peak area</option>
-            </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="batch-signal-unit"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Raw Signal Unit
+              </label>
+              <select
+                id="batch-signal-unit"
+                value={signalUnit}
+                onChange={(e) => setSignalUnit(e.target.value as SignalUnit)}
+                className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <option value="cps">cps</option>
+                <option value="abs">absorbance</option>
+                <option value="intensity">intensity</option>
+                <option value="peak_area">peak area</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="batch-conc-unit"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Solution Conc. Unit
+              </label>
+              <select
+                id="batch-conc-unit"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value as SolutionConcUnit)}
+                className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <option value="ppm">ppm</option>
+                <option value="ppb">ppb</option>
+                <option value="ppt">ppt</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="batch-solid-unit"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Solid Result Unit
+              </label>
+              <select
+                id="batch-solid-unit"
+                value={solidResultUnit}
+                onChange={(e) => setSolidResultUnit(e.target.value as SolidResultUnit)}
+                className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <option value="mg/kg">mg/kg</option>
+                <option value="ug/kg">ug/kg</option>
+                <option value="percent">percent</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="batch-weight-unit"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Weight Unit
+              </label>
+              <select
+                id="batch-weight-unit"
+                value={weightUnit}
+                onChange={(e) => setWeightUnit(e.target.value as WeightUnit)}
+                className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <option value="g">g</option>
+                <option value="mg">mg</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="batch-volume-unit"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Volume Unit
+              </label>
+              <select
+                id="batch-volume-unit"
+                value={volumeUnit}
+                onChange={(e) => setVolumeUnit(e.target.value as VolumeUnit)}
+                className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <option value="mL">mL</option>
+                <option value="L">L</option>
+              </select>
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="batch-qc-profile" className="block text-xs font-medium text-slate-700">
+            <label
+              htmlFor="batch-qc-profile"
+              className="block text-xs font-medium text-slate-700"
+            >
               QC Criteria Profile
             </label>
             <select
               id="batch-qc-profile"
+              value={qcProfileId}
+              onChange={(e) => setQcProfileId(e.target.value)}
               className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
-              <option value="sop-rev1">
-                SOP-LAB-QC-01 Rev.1 (r &ge; 0.995, CCV 90-110%, Spike 60-115%, RPD &le; 25%)
-              </option>
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="batch-conc-unit" className="block text-xs font-medium text-slate-700">
-              Concentration Unit
-            </label>
-            <select
-              id="batch-conc-unit"
-              value={unit}
-              onChange={(e) => setUnit(e.target.value as SolutionConcUnit)}
-              className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-            >
-              <option value="ppm">ppm</option>
-              <option value="ppb">ppb</option>
-              <option value="ppt">ppt</option>
+              {qcProfiles.map((profile) => (
+                <option key={`${profile.id}-${profile.version}`} value={profile.id}>
+                  {profile.name} Rev.{profile.version} (r &ge; {profile.linearity.minR},{' '}
+                  {profile.methodRef})
+                </option>
+              ))}
             </select>
           </div>
         </div>

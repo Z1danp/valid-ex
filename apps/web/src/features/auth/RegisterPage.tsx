@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { WarningCircle, Eye, EyeClosed, Flask } from 'iconoir-react';
-import type { components } from '@valid-ex/contracts';
+import type { RegisterRequest } from '@/lib/api';
 
-type RegisterFormValues = components['schemas']['RegisterRequest'];
+type RegisterFormValues = RegisterRequest;
 type RegisterField = keyof RegisterFormValues;
 type RegisterErrors = Partial<Record<RegisterField, string>>;
 

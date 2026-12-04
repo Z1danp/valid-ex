@@ -24,6 +24,8 @@ import {
   type InputMode,
   type SignalUnit,
   type SolutionConcUnit,
+  type VolumeUnit,
+  type WeightUnit,
 } from './sampleGridShared';
 
 export type { SampleRowState, SampleType };
@@ -33,6 +35,8 @@ interface SampleDataGridProps {
   analytes: string[];
   totalBatchRows: number;
   unit?: SolutionConcUnit;
+  weightUnit?: WeightUnit;
+  volumeUnit?: VolumeUnit;
   inputMode?: InputMode;
   signalUnit?: SignalUnit;
   onChange: (updated: SampleRowState[]) => void;
@@ -44,6 +48,8 @@ export function SampleDataGrid({
   analytes,
   totalBatchRows,
   unit = 'ppb',
+  weightUnit = 'g',
+  volumeUnit = 'mL',
   inputMode = 'raw_signal',
   signalUnit = 'cps',
   onChange,
@@ -90,13 +96,13 @@ export function SampleDataGrid({
     });
 
     cols.push(
-      { id: 'weight', title: 'Weight (g)', width: colWidths.weight ?? 92 },
-      { id: 'vol', title: 'Vol (mL)', width: colWidths.vol ?? 84 },
+      { id: 'weight', title: `Weight (${weightUnit})`, width: colWidths.weight ?? 92 },
+      { id: 'vol', title: `Vol (${volumeUnit})`, width: colWidths.vol ?? 84 },
       { id: 'df', title: 'dF', width: colWidths.df ?? 68 },
     );
 
     return cols;
-  }, [analytes, colWidths, inputMode, showLabSampleId, signalUnit, unit]);
+  }, [analytes, colWidths, inputMode, showLabSampleId, signalUnit, unit, volumeUnit, weightUnit]);
 
   const handleColumnResize = useCallback((column: GridColumn, newSize: number) => {
     if (column.id) {

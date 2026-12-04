@@ -22,14 +22,15 @@ import {
 import { StandardDataGrid } from './StandardDataGrid';
 import {
   getPointsForAnalyte,
+  MIN_STANDARD_POINTS,
   type StandardGroup,
   type StandardGroupRow,
 } from '../utils/standardGroups';
-import type { components } from '@valid-ex/contracts';
+import type { CalibrationBatchRequest, MetrologyUnits } from '@/lib/api';
 
-type SolutionConcUnit = components['schemas']['MetrologyUnits']['solutionConcUnit'];
-type Analytes = components['schemas']['CalibrationBatchRequest']['analytes'];
-type SignalUnit = components['schemas']['MetrologyUnits']['signalUnit'];
+type SolutionConcUnit = MetrologyUnits['solutionConcUnit'];
+type Analytes = CalibrationBatchRequest['analytes'];
+type SignalUnit = MetrologyUnits['signalUnit'];
 
 export interface StandardWizardProps {
   analytes: Analytes;
@@ -95,7 +96,7 @@ export default function StandardWizard({
       const blankPresent = validPoints.some((p) => p.nominalConc === 0);
 
       try {
-        if (validPoints.length < 3) {
+        if (validPoints.length < MIN_STANDARD_POINTS) {
           result[analyte] = {
             reg: null,
             lod: 0,
@@ -103,7 +104,7 @@ export default function StandardWizard({
             pointCount: validPoints.length,
             nonZeroLevels: nonZeroCount,
             hasBlank: blankPresent,
-            error: `Enter at least 3 complete points for ${analyte} (${validPoints.length} filled).`,
+            error: `Enter at least ${MIN_STANDARD_POINTS} complete points for ${analyte} (${validPoints.length} filled).`,
           };
           return;
         }
@@ -450,7 +451,7 @@ export default function StandardWizard({
                     <XAxis
                       dataKey="nominal"
                       type="number"
-                      unit={unit}
+                      unit={` ${unit}`}
                       tick={{ fontSize: 10, fill: '#334155' }}
                     />
                     <YAxis
@@ -460,16 +461,32 @@ export default function StandardWizard({
                       tick={{ fontSize: 10, fill: '#334155' }}
                     />
                     <Tooltip
-                      contentStyle={{
-                        fontSize: '11px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const point = payload[0]?.payload as
+                          | {
+                              nominal: number;
+                              actualSignal: number;
+                              fittedSignal: number;
+                              name: string;
+                            }
+                          | undefined;
+                        if (!point) return null;
+
+                        return (
+                          <div className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] shadow-sm space-y-1">
+                            <div className="font-semibold text-slate-900">
+                              {point.name} ({point.nominal} {unit})
+                            </div>
+                            <div className="text-slate-700 font-mono">
+                              Actual Signal: {point.actualSignal.toFixed(2)} {signalUnit}
+                            </div>
+                            <div className="text-sky-700 font-mono">
+                              Regression Line: {point.fittedSignal.toFixed(2)} {signalUnit}
+                            </div>
+                          </div>
+                        );
                       }}
-                      formatter={(value: unknown, name: unknown) => [
-                        `${Number(value).toFixed(2)} ${signalUnit}`,
-                        name === 'actualSignal' ? 'Actual Signal' : 'Regression Line',
-                      ]}
-                      labelFormatter={(label: unknown) => `Concentration: ${label} ${unit}`}
                     />
                     <Scatter
                       name="actualSignal"
@@ -649,7 +666,7 @@ export default function StandardWizard({
           {!canProceedToStep3 && (
             <span className="text-xs text-amber-900 font-mono flex items-center gap-1.5">
               <WarningTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
-              Fill at least 3 complete standard points for every analyte to unlock Step 3
+              Fill at least {MIN_STANDARD_POINTS} complete standard points for every analyte to unlock Step 3
             </span>
           )}
         </div>

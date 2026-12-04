@@ -11,11 +11,15 @@ import {
   type Theme,
 } from '@glideapps/glide-data-grid';
 import { Plus, Trash, ViewGrid } from 'iconoir-react';
-import type { components } from '@valid-ex/contracts';
+import type { MetrologyUnits } from '@/lib/api';
 import { parseOptionalNumberFromInput } from './sampleGridShared';
-import { parseNominalFromName, type StandardGroupRow } from '../utils/standardGroups';
+import {
+  MIN_STANDARD_POINTS,
+  parseNominalFromName,
+  type StandardGroupRow,
+} from '../utils/standardGroups';
 
-type SignalUnit = components['schemas']['MetrologyUnits']['signalUnit'];
+type SignalUnit = MetrologyUnits['signalUnit'];
 
 interface StandardDataGridProps {
   rows: StandardGroupRow[];
@@ -297,10 +301,10 @@ export function StandardDataGrid({
 
   const handleDeleteSelected = useCallback(() => {
     const selectedRows = selection.rows.toArray();
-    const minPointsMsg = 'Calibration curve requires at least 3 rows in the standards table.';
+    const minPointsMsg = `Calibration curve requires at least ${MIN_STANDARD_POINTS} rows in the standards table.`;
 
     if (selectedRows.length > 0) {
-      if (rows.length - selectedRows.length < 3) {
+      if (rows.length - selectedRows.length < MIN_STANDARD_POINTS) {
         onNotice?.(minPointsMsg);
         return;
       }
@@ -314,7 +318,7 @@ export function StandardDataGrid({
 
     if (selection.current) {
       const targetRow = selection.current.cell[1];
-      if (rows.length <= 3) {
+      if (rows.length <= MIN_STANDARD_POINTS) {
         onNotice?.(minPointsMsg);
         return;
       }
@@ -324,11 +328,11 @@ export function StandardDataGrid({
 
   const handleDeleteCallback = useCallback(
     (sel: GridSelection) => {
-      const minPointsMsg = 'Calibration curve requires at least 3 rows in the standards table.';
+      const minPointsMsg = `Calibration curve requires at least ${MIN_STANDARD_POINTS} rows in the standards table.`;
 
       if (sel.rows.length > 0) {
         const selectedRows = sel.rows.toArray();
-        if (rows.length - selectedRows.length < 3) {
+        if (rows.length - selectedRows.length < MIN_STANDARD_POINTS) {
           onNotice?.(minPointsMsg);
           return false;
         }

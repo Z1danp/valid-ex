@@ -4,13 +4,16 @@ import {
   type TextCell,
   type Theme,
 } from '@glideapps/glide-data-grid';
-import type { components } from '@valid-ex/contracts';
+import type { InputMode as ApiInputMode, MetrologyUnits } from '@/lib/api';
 import { SAMPLE_TYPE_META, type SampleType } from '../utils/sampleValidation';
 import type { DropdownCellOption, GridDropdownCell } from './gridDropdownCell';
 
-export type SolutionConcUnit = components['schemas']['MetrologyUnits']['solutionConcUnit'];
-export type SignalUnit = components['schemas']['MetrologyUnits']['signalUnit'];
-export type InputMode = components['schemas']['InputMode'];
+export type SolutionConcUnit = MetrologyUnits['solutionConcUnit'];
+export type SolidResultUnit = MetrologyUnits['solidResultUnit'];
+export type WeightUnit = MetrologyUnits['weightUnit'];
+export type VolumeUnit = MetrologyUnits['volumeUnit'];
+export type SignalUnit = MetrologyUnits['signalUnit'];
+export type InputMode = ApiInputMode;
 
 export const SAMPLE_GRID_THEME: Partial<Theme> = {
   accentColor: '#0f172a',

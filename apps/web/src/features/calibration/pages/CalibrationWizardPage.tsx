@@ -6,6 +6,7 @@ import {
   createInitialStandardGroups,
   getDefaultCcvTargetByAnalyte,
   isAllStandardsReady,
+  MIN_STANDARD_POINTS,
   renameAnalyteInStandardGroups,
   splitAnalyteToNewGroup,
   syncStandardGroupsWithAnalytes,
@@ -22,15 +23,22 @@ import {
   type SampleRowState,
 } from '../utils/sampleValidation';
 
-import type { components } from '@valid-ex/contracts';
+import type {
+  CalibrationBatchRequest,
+  InputMode,
+  InstrumentType,
+  MetrologyUnits,
+} from '@/lib/api';
+import { PREVIEW_QC_PROFILES } from '../../qc/previewQcProfiles';
 import MetadataWizard from '../components/MetadataWizard';
 import StandardWizard from '../components/StandardWizard';
 import SampleWizard from '../components/SampleWizard';
 
-type SolutionConcUnit = components['schemas']['MetrologyUnits']['solutionConcUnit'];
-type SignalUnit = components['schemas']['MetrologyUnits']['signalUnit'];
-type InputMode = components['schemas']['InputMode'];
-type Instrument = components['schemas']['InstrumentType'];
+type SolutionConcUnit = MetrologyUnits['solutionConcUnit'];
+type SolidResultUnit = MetrologyUnits['solidResultUnit'];
+type WeightUnit = MetrologyUnits['weightUnit'];
+type VolumeUnit = MetrologyUnits['volumeUnit'];
+type SignalUnit = MetrologyUnits['signalUnit'];
 
 const INITIAL_ANALYTES: string[] = ['Cd'];
 
@@ -95,10 +103,14 @@ export default function CalibrationWizardPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [title, setTitle] = useState('ICP-MS Heavy Metals Analysis: White Rice');
-  const [instrument, setInstrument] = useState<Instrument>('ICP-MS');
+  const [instrument, setInstrument] = useState<InstrumentType>('ICP-MS');
   const [inputMode, setInputMode] = useState<InputMode>('raw_signal');
   const [unit, setUnit] = useState<SolutionConcUnit>('ppm');
+  const [solidResultUnit, setSolidResultUnit] = useState<SolidResultUnit>('mg/kg');
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>('g');
+  const [volumeUnit, setVolumeUnit] = useState<VolumeUnit>('mL');
   const [signalUnit, setSignalUnit] = useState<SignalUnit>('cps');
+  const [qcProfileId, setQcProfileId] = useState<string>(PREVIEW_QC_PROFILES[0]!.id);
 
   const [analytes, setAnalytes] = useState<string[]>(INITIAL_ANALYTES);
   const [editingAnalyte, setEditingAnalyte] = useState<string | null>(null);
@@ -119,7 +131,7 @@ export default function CalibrationWizardPage() {
   const canProceedToStep2 = analytes.length > 0;
 
   const isStandardsFilled = useMemo(
-    () => isAllStandardsReady(standardGroups, analytes, 3),
+    () => isAllStandardsReady(standardGroups, analytes, MIN_STANDARD_POINTS),
     [standardGroups, analytes],
   );
 
@@ -240,10 +252,25 @@ export default function CalibrationWizardPage() {
   };
 
   const handleSubmitBatch = () => {
-    // Prepared OpenAPI StandardRowInput[] and SampleRowInput[] payloads for POST /api/v1/calibrations.
-    toStandardRowInputs(standardGroups);
-    toSampleRowInputs(sampleRows, qcRows, analytes);
-    navigate('/calibrations/batch-demo-1');
+    const payload: CalibrationBatchRequest = {
+      title: title.trim() || 'Untitled Calibration Batch',
+      instrument,
+      inputMode,
+      units: {
+        solutionConcUnit: unit,
+        solidResultUnit,
+        weightUnit,
+        volumeUnit,
+        signalUnit,
+      },
+      qcProfileId,
+      analytes,
+      standards: toStandardRowInputs(standardGroups),
+      samples: toSampleRowInputs(sampleRows, qcRows, analytes),
+    };
+    // Preview mode: payload is strictly typed as CalibrationBatchRequest for POST /api/v1/calibrations.
+    void payload;
+    navigate('/calibrations/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d');
   };
 
   return (
@@ -333,6 +360,15 @@ export default function CalibrationWizardPage() {
           setTitle={setTitle}
           setUnit={setUnit}
           unit={unit}
+          solidResultUnit={solidResultUnit}
+          setSolidResultUnit={setSolidResultUnit}
+          weightUnit={weightUnit}
+          setWeightUnit={setWeightUnit}
+          volumeUnit={volumeUnit}
+          setVolumeUnit={setVolumeUnit}
+          qcProfileId={qcProfileId}
+          setQcProfileId={setQcProfileId}
+          qcProfiles={PREVIEW_QC_PROFILES}
           canProceedToStep2={canProceedToStep2}
           setSignalUnit={setSignalUnit}
           setStep={setStep}
@@ -368,6 +404,8 @@ export default function CalibrationWizardPage() {
           setQcRows={setQcRows}
           defaultCcvTarget={defaultCcvTarget}
           unit={unit}
+          weightUnit={weightUnit}
+          volumeUnit={volumeUnit}
           inputMode={inputMode}
           signalUnit={signalUnit}
           pasteNotice={pasteNotice?.message ?? null}

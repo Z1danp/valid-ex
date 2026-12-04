@@ -31,6 +31,8 @@ import {
   type InputMode,
   type SignalUnit,
   type SolutionConcUnit,
+  type VolumeUnit,
+  type WeightUnit,
 } from './sampleGridShared';
 
 interface QcDataGridProps {
@@ -39,6 +41,8 @@ interface QcDataGridProps {
   availableParents: string[];
   totalBatchRows: number;
   unit?: SolutionConcUnit;
+  weightUnit?: WeightUnit;
+  volumeUnit?: VolumeUnit;
   inputMode?: InputMode;
   signalUnit?: SignalUnit;
   onChange: (updated: SampleRowState[]) => void;
@@ -53,6 +57,8 @@ export function QcDataGrid({
   availableParents,
   totalBatchRows,
   unit = 'ppb',
+  weightUnit = 'g',
+  volumeUnit = 'mL',
   inputMode = 'raw_signal',
   signalUnit = 'cps',
   onChange,
@@ -105,13 +111,13 @@ export function QcDataGrid({
     cols.push(
       { id: 'type', title: 'QC Type', width: colWidths.type ?? 135 },
       { id: 'parent', title: 'Parent', width: colWidths.parent ?? 135 },
-      { id: 'weight', title: 'Weight (g)', width: colWidths.weight ?? 92 },
-      { id: 'vol', title: 'Vol (mL)', width: colWidths.vol ?? 84 },
+      { id: 'weight', title: `Weight (${weightUnit})`, width: colWidths.weight ?? 92 },
+      { id: 'vol', title: `Vol (${volumeUnit})`, width: colWidths.vol ?? 84 },
       { id: 'df', title: 'dF', width: colWidths.df ?? 68 },
     );
 
     return cols;
-  }, [analytes, colWidths, inputMode, signalUnit, unit]);
+  }, [analytes, colWidths, inputMode, signalUnit, unit, volumeUnit, weightUnit]);
 
   const handleColumnResize = useCallback((column: GridColumn, newSize: number) => {
     if (column.id) {

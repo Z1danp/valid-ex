@@ -16,10 +16,16 @@ import {
   validateBatchSamples,
   type SampleRowState,
 } from '../utils/sampleValidation';
-import type { InputMode, SignalUnit, SolutionConcUnit } from './sampleGridShared';
-import type { components } from '@valid-ex/contracts';
+import type {
+  InputMode,
+  SignalUnit,
+  SolutionConcUnit,
+  VolumeUnit,
+  WeightUnit,
+} from './sampleGridShared';
+import type { CalibrationBatchRequest } from '@/lib/api';
 
-type Analytes = components['schemas']['CalibrationBatchRequest']['analytes'];
+type Analytes = CalibrationBatchRequest['analytes'];
 
 export interface SampleWizardProps {
   analytes: Analytes;
@@ -29,6 +35,8 @@ export interface SampleWizardProps {
   setQcRows: (updated: SampleRowState[]) => void;
   defaultCcvTarget?: Record<string, number | undefined> | number;
   unit: SolutionConcUnit;
+  weightUnit: WeightUnit;
+  volumeUnit: VolumeUnit;
   inputMode: InputMode;
   signalUnit: SignalUnit;
   pasteNotice: string | null;
@@ -45,6 +53,8 @@ export default function SampleWizard({
   setQcRows,
   defaultCcvTarget,
   unit,
+  weightUnit,
+  volumeUnit,
   inputMode,
   signalUnit,
   pasteNotice,
@@ -111,6 +121,8 @@ export default function SampleWizard({
           analytes={analytes}
           totalBatchRows={totalBatchRows}
           unit={unit}
+          weightUnit={weightUnit}
+          volumeUnit={volumeUnit}
           inputMode={inputMode}
           signalUnit={signalUnit}
           onChange={setSampleRows}
@@ -142,6 +154,8 @@ export default function SampleWizard({
           availableParents={availableParents}
           totalBatchRows={totalBatchRows}
           unit={unit}
+          weightUnit={weightUnit}
+          volumeUnit={volumeUnit}
           inputMode={inputMode}
           signalUnit={signalUnit}
           onChange={handleQcGridChange}

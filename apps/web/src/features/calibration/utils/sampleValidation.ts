@@ -1,7 +1,6 @@
-import type { components } from '@valid-ex/contracts';
+import type { SampleRowInput, SampleType } from '@/lib/api';
 
-export type SampleType = components['schemas']['SampleType'];
-export type SampleRowInput = components['schemas']['SampleRowInput'];
+export type { SampleRowInput, SampleType };
 
 export interface SampleRowState {
   id: string;

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Flask } from 'iconoir-react';
+import type { LoginRequest } from '@/lib/api';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('analyst@lab.iso17025.org');
-  const [password, setPassword] = useState('password123');
+  const [credentials, setCredentials] = useState<LoginRequest>({
+    email: 'analyst@lab.iso17025.org',
+    password: 'password123',
+  });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -42,8 +45,10 @@ export default function LoginPage() {
               name="email"
               type="email"
               autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={credentials.email}
+              onChange={(e) =>
+                setCredentials((prev) => ({ ...prev, email: e.target.value }))
+              }
               className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               required
             />
@@ -58,8 +63,10 @@ export default function LoginPage() {
               name="password"
               type="password"
               autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={credentials.password}
+              onChange={(e) =>
+                setCredentials((prev) => ({ ...prev, password: e.target.value }))
+              }
               className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               required
             />

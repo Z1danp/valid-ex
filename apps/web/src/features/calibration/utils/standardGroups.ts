@@ -1,7 +1,6 @@
-import type { components } from '@valid-ex/contracts';
+import type { StandardPointReading, StandardRowInput } from '@/lib/api';
 
-export type StandardRowInput = components['schemas']['StandardRowInput'];
-export type StandardPointReading = components['schemas']['StandardPointReading'];
+export type { StandardPointReading, StandardRowInput };
 
 export interface StandardGroupRow {
   standardName: string;
@@ -301,10 +300,12 @@ export function getPointsForAnalyte(
   return points;
 }
 
+export const MIN_STANDARD_POINTS = 4;
+
 export function isAllStandardsReady(
   groups: readonly StandardGroup[],
   analytes: readonly string[],
-  minPoints = 3,
+  minPoints = MIN_STANDARD_POINTS,
 ): boolean {
   if (analytes.length === 0) return false;
   return analytes.every((analyte) => getPointsForAnalyte(groups, analyte).length >= minPoints);
