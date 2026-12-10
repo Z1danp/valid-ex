@@ -1,10 +1,22 @@
 import { serve } from '@hono/node-server';
 import { createDb } from '@valid-ex/db';
 import { createApp } from './app';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { loadEnvFile } from 'node:process';
 
-const port = Number(process.env.PORT ?? 3000);
+for (const envPath of [
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(process.cwd(), '../../.env'),
+]) {
+  if (existsSync(envPath)) {
+    loadEnvFile(envPath);
+    break;
+  }
+}
+const port = Number(process.env.PORT ?? 3001);
 const databaseUrl = process.env.DATABASE_URL ?? '';
-const jwtSecret = process.env.JWT_SECRET ?? 'dev-secret-change-in-production';
+const jwtSecret = process.env.JWT_SECRET;
 
 const db = databaseUrl ? createDb(databaseUrl) : undefined;
 const app = createApp({ db, jwtSecret });
