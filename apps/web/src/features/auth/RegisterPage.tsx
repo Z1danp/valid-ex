@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { WarningCircle, Eye, EyeClosed, Flask } from 'iconoir-react';
-import type { RegisterRequest } from '@/lib/api';
+import { ApiError, type RegisterRequest } from '@/lib/api';
+import { getAuthErrorMessage, useAuth } from './hooks/useAuth';
 
 type RegisterFormValues = RegisterRequest;
 type RegisterField = keyof RegisterFormValues;
@@ -58,6 +59,7 @@ function validateAll(values: RegisterFormValues): RegisterErrors {
 }
 
 export default function RegisterPage() {
+  const { user, isLoading: isAuthLoading, register } = useAuth();
   const navigate = useNavigate();
 
   const [values, setValues] = useState<RegisterFormValues>({
@@ -78,26 +80,26 @@ export default function RegisterPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [fieldAnnouncement, setFieldAnnouncement] = useState('');
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const redirectTimerRef = useRef<number | null>(null);
   const announceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.title = 'Create Account | Valid-Ex';
     return () => {
-      if (redirectTimerRef.current !== null) {
-        window.clearTimeout(redirectTimerRef.current);
-      }
       if (announceTimerRef.current !== null) {
         window.clearTimeout(announceTimerRef.current);
       }
     };
   }, []);
+
+  if (!isAuthLoading && user) {
+    return <Navigate to="/calibrations" replace />;
+  }
 
   const errors = validateAll(values);
 
@@ -108,8 +110,8 @@ export default function RegisterPage() {
     const nextValues = { ...values, [field]: nextValue };
     setValues(nextValues);
     setDirty((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-    if (statusMessage) {
-      setStatusMessage(null);
+    if (serverError) {
+      setServerError(null);
     }
     if (!validateField(field, nextValues)) {
       if (announceTimerRef.current !== null) {
@@ -135,11 +137,12 @@ export default function RegisterPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
     setSubmitted(true);
+    setServerError(null);
 
     if (errors.name) {
       nameRef.current?.focus();
@@ -154,14 +157,22 @@ export default function RegisterPage() {
       return;
     }
 
-    // TODO: Connect to POST /api/v1/auth/register once the API gateway is ready
     setIsSubmitting(true);
-    setStatusMessage(
-      `Account details for ${values.name.trim()} are valid (local preview mode). Opening workspace...`,
-    );
-    redirectTimerRef.current = window.setTimeout(() => {
-      navigate('/calibrations');
-    }, 300);
+    try {
+      await register({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        password: values.password,
+      });
+      navigate('/calibrations', { replace: true });
+    } catch (err) {
+      setServerError(getAuthErrorMessage(err));
+      if (err instanceof ApiError && err.status === 409) {
+        emailRef.current?.focus();
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const nameErrorVisible = shouldShowError('name');
@@ -336,26 +347,30 @@ export default function RegisterPage() {
             )}
           </div>
 
-          <div aria-live="polite" className={statusMessage ? undefined : 'sr-only'}>
-            {statusMessage ? (
-              <p className="rounded-lg border border-emerald-700 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
-                {statusMessage}
-              </p>
-            ) : (
-              fieldAnnouncement
-            )}
+          {serverError && (
+            <p
+              role="alert"
+              className="flex items-start gap-1.5 rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              <WarningCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{serverError}</span>
+            </p>
+          )}
+
+          <div aria-live="polite" className="sr-only">
+            {fieldAnnouncement}
           </div>
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isAuthLoading}
             className="w-full min-h-11 py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            {isSubmitting ? 'Preparing Workspace...' : 'Create Analyst Account'}
+            {isSubmitting ? 'Creating Account...' : 'Create Analyst Account'}
           </button>
         </form>
 
-        <div className="pt-2 border-t border-slate-200 space-y-2 text-center">
+        <div className="pt-2 border-t border-slate-200 text-center">
           <p className="text-sm text-slate-600">
             Already have an account?{' '}
             <Link
@@ -364,9 +379,6 @@ export default function RegisterPage() {
             >
               Sign in
             </Link>
-          </p>
-          <p className="text-xs text-slate-600 font-mono">
-            UI Preview Mode (Not connected to auth API)
           </p>
         </div>
       </div>

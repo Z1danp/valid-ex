@@ -1,22 +1,57 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Flask } from 'iconoir-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Flask, WarningCircle } from 'iconoir-react';
 import type { LoginRequest } from '@/lib/api';
+import {
+  getAuthErrorMessage,
+  getSafeRedirectPath,
+  useAuth,
+} from './hooks/useAuth';
 
 export default function LoginPage() {
+  const { user, isLoading: isAuthLoading, login } = useAuth();
   const [credentials, setCredentials] = useState<LoginRequest>({
-    email: 'analyst@lab.iso17025.org',
-    password: 'password123',
+    email: '',
+    password: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectPath = getSafeRedirectPath(location.state);
 
   useEffect(() => {
     document.title = 'Sign In | Valid-Ex';
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  if (!isAuthLoading && user) {
+    return <Navigate to={redirectPath} replace />;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/calibrations');
+    if (isSubmitting) return;
+
+    const cleanEmail = credentials.email.trim();
+    if (!cleanEmail || !credentials.password) {
+      setErrorMessage('Email and password are required.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      await login({
+        email: cleanEmail,
+        password: credentials.password,
+      });
+      navigate(redirectPath, { replace: true });
+    } catch (err) {
+      setErrorMessage(getAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -45,11 +80,13 @@ export default function LoginPage() {
               name="email"
               type="email"
               autoComplete="username"
+              placeholder="analyst@lab.org"
               value={credentials.email}
-              onChange={(e) =>
-                setCredentials((prev) => ({ ...prev, email: e.target.value }))
-              }
-              className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              onChange={(e) => {
+                setErrorMessage(null);
+                setCredentials((prev) => ({ ...prev, email: e.target.value }));
+              }}
+              className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               required
             />
           </div>
@@ -63,24 +100,37 @@ export default function LoginPage() {
               name="password"
               type="password"
               autoComplete="current-password"
+              placeholder="Enter your password"
               value={credentials.password}
-              onChange={(e) =>
-                setCredentials((prev) => ({ ...prev, password: e.target.value }))
-              }
-              className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              onChange={(e) => {
+                setErrorMessage(null);
+                setCredentials((prev) => ({ ...prev, password: e.target.value }));
+              }}
+              className="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-400 bg-white font-mono text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
               required
             />
           </div>
 
+          {errorMessage && (
+            <p
+              role="alert"
+              className="flex items-start gap-1.5 rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              <WarningCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorMessage}</span>
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full min-h-11 py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm flex items-center justify-center transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            disabled={isSubmitting || isAuthLoading}
+            className="w-full min-h-11 py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-sm flex items-center justify-center transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            Sign in to Workspace
+            {isSubmitting ? 'Signing in...' : 'Sign in to Workspace'}
           </button>
         </form>
 
-        <div className="pt-2 border-t border-slate-200 space-y-1 text-center">
+        <div className="pt-2 border-t border-slate-200 text-center">
           <p className="text-xs text-slate-600">
             Don&apos;t have an account?{' '}
             <Link
@@ -89,9 +139,6 @@ export default function LoginPage() {
             >
               Create an account
             </Link>
-          </p>
-          <p className="text-[11px] text-slate-600 font-mono">
-            UI Preview Mode (Not connected to auth API)
           </p>
         </div>
       </div>

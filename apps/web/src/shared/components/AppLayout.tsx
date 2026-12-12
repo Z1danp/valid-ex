@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Flask, TaskList, LogOut, NavArrowDown } from 'iconoir-react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
 
 export default function AppLayout() {
+  const { user, isLoading, logout } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const menuContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,9 +41,33 @@ export default function AppLayout() {
     };
   }, [userMenuOpen]);
 
-  const handleLogout = () => {
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div role="status" aria-live="polite" className="text-xs font-mono text-slate-600">
+          Checking session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  const initials = getInitials(user.name);
+  const providerLabel = user.authProvider === 'google' ? 'Google SSO' : 'Local Account';
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     setUserMenuOpen(false);
-    navigate('/login');
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      navigate('/login', { replace: true });
+    }
   };
 
   return (
@@ -92,11 +127,13 @@ export default function AppLayout() {
               aria-label="Analyst account menu"
             >
               <div className="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center font-mono font-medium text-[11px]">
-                DA
+                {initials}
               </div>
               <div className="hidden md:block leading-tight pr-1">
-                <div className="font-medium text-slate-900 text-xs">Demo Analyst</div>
-                <div className="text-[10px] text-slate-600 font-mono">ICP-MS Specialist</div>
+                <div className="font-medium text-slate-900 text-xs">{user.name}</div>
+                <div className="text-[10px] text-slate-600 font-mono truncate max-w-40">
+                  {user.email}
+                </div>
               </div>
               <NavArrowDown className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
             </button>
@@ -107,12 +144,12 @@ export default function AppLayout() {
                 className="absolute right-0 mt-1 w-56 rounded-lg border border-slate-200 bg-white shadow-lg p-1.5 text-xs z-50"
               >
                 <div className="px-2.5 py-2 border-b border-slate-100 mb-1">
-                  <p className="font-semibold text-slate-900">Demo Analyst</p>
+                  <p className="font-semibold text-slate-900">{user.name}</p>
                   <p className="text-[11px] text-slate-600 truncate font-mono">
-                    analyst@lab.iso17025.org
+                    {user.email}
                   </p>
                   <span className="inline-block mt-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Local Preview Mode
+                    {providerLabel}
                   </span>
                 </div>
                 <div className="space-y-0.5">
@@ -137,11 +174,12 @@ export default function AppLayout() {
                   <button
                     type="button"
                     role="menuitem"
+                    disabled={isLoggingOut}
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-red-50 text-red-700 font-medium text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded hover:bg-red-50 disabled:opacity-60 text-red-700 font-medium text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900"
                   >
                     <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                    Sign Out
+                    {isLoggingOut ? 'Signing Out...' : 'Sign Out'}
                   </button>
                 </div>
               </div>
