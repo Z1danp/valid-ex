@@ -11,5 +11,12 @@
   "[css]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[html]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
-  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" }
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "rqv.scope.folders": ["apps/web/src/features/qc/components"],
+  "rqv.scope.include": "**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
+  "rqv.scope.exclude": "**/{.git,.idea,.vscode,.cache,.next,.nuxt,.svelte-kit,.turbo,.expo,.expo-shared,.omc,.omx,.pnpm-store,.yarn,.parcel-cache,node_modules,dist,build,coverage,out,release,android,ios,Pods,bin,obj,temp,tmp,storybook-static}/**",
+  "rqv.scan.useGitIgnore": true,
+  "rqv.scan.maxFileSizeKB": 512
 }
