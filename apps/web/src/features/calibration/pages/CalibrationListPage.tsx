@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Plus, Search, Trash, WarningTriangle, CheckCircle } from 'iconoir-react';
 import type { CalibrationListItem } from '@/lib/api';
+import { useCalibrationList } from '../hooks/useCalibrationList';
 
 const INITIAL_BATCHES: CalibrationListItem[] = [
   {
@@ -33,10 +34,11 @@ function formatBatchDate(isoDate: string): string {
 }
 
 export default function CalibrationListPage() {
-  const [batches, setBatches] = useState<CalibrationListItem[]>(INITIAL_BATCHES);
+  const { batches, setBatches, refresh, isLoading } = useCalibrationList();
   const [searchTerm, setSearchTerm] = useState('');
+  const batchItems = batches?.data ?? [];
 
-  const filteredBatches = batches.filter(
+  const filteredBatches = batchItems.filter(
     (b) =>
       b.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.instrument.toLowerCase().includes(searchTerm.toLowerCase()),
@@ -44,7 +46,18 @@ export default function CalibrationListPage() {
 
   const handleDelete = (id: string, title: string) => {
     if (confirm(`Delete batch "${title}" and all of its samples (CASCADE)?`)) {
-      setBatches(batches.filter((b) => b.id !== id));
+      setBatches((prev) =>
+        prev
+          ? {
+              ...prev,
+              data: prev.data.filter((b) => b.id !== id),
+              meta: {
+                ...prev.meta,
+                totalItems: Math.max(0, prev.meta.totalItems - 1),
+              },
+            }
+          : null,
+      );
     }
   };
 
@@ -82,25 +95,23 @@ export default function CalibrationListPage() {
               className="w-full min-h-9 pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             />
           </div>
-          <span className="text-xs font-mono text-slate-600">
-            Total: {filteredBatches.length}
-          </span>
+          <span className="text-xs font-mono text-slate-600">Total: {filteredBatches.length}</span>
         </div>
 
         {filteredBatches.length === 0 ? (
           <div className="p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-slate-900">
-              {batches.length === 0
+              {batchItems.length === 0
                 ? 'No analytical batches yet'
                 : `No batches match "${searchTerm}"`}
             </p>
             <p className="text-xs text-slate-600">
-              {batches.length === 0
+              {batchItems.length === 0
                 ? 'Create a calibration batch to record standards, samples, and QC evaluations.'
                 : 'Try a different title or instrument keyword, or clear the search filter.'}
             </p>
             <div>
-              {batches.length === 0 ? (
+              {batchItems.length === 0 ? (
                 <NavLink
                   to="/calibrations/new"
                   className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
@@ -124,10 +135,18 @@ export default function CalibrationListPage() {
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-mono">
                 <tr>
-                  <th scope="col" className="p-3 font-semibold">Batch Title</th>
-                  <th scope="col" className="p-3 font-semibold">Instrument</th>
-                  <th scope="col" className="p-3 font-semibold text-center">QC Status</th>
-                  <th scope="col" className="p-3 font-semibold">Run Date</th>
+                  <th scope="col" className="p-3 font-semibold">
+                    Batch Title
+                  </th>
+                  <th scope="col" className="p-3 font-semibold">
+                    Instrument
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-center">
+                    QC Status
+                  </th>
+                  <th scope="col" className="p-3 font-semibold">
+                    Run Date
+                  </th>
                   <th scope="col" className="p-3 font-semibold text-center">
                     <span className="sr-only">Actions</span>
                   </th>
