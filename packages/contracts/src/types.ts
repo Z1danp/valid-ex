@@ -690,6 +690,8 @@ export interface components {
             qcProfileSnapshot: components["schemas"]["QCCriteriaProfile"] & unknown;
             qcStatus: components["schemas"]["QCStatus"];
             qcViolations: components["schemas"]["QCViolationRecord"][];
+            /** @description Deret titik standar kalibrasi yang tersimpan pada batch ini (sumber scatter plot & tabel standar halaman detail). */
+            standards: components["schemas"]["StandardRowInput"][];
             /** @description Map nama analit -> ringkasan metrologi kurva regresi */
             analytesSummary: {
                 [key: string]: components["schemas"]["AnalyteCurveMetrics"];

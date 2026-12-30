@@ -1,308 +1,156 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { WarningTriangle, CheckCircle, Download, ArrowLeft, Filter } from 'iconoir-react';
-import type { CalibrationBatchResponse } from '@/lib/api';
-import { PREVIEW_QC_PROFILES } from '../../qc/previewQcProfiles';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CheckCircle,
+  Download,
+  Filter,
+  Refresh,
+  WarningCircle,
+  WarningTriangle,
+} from 'iconoir-react';
+import { ApiError, calibrationsApi } from '@/lib/api';
+import { getAuthErrorMessage, useAuth } from '@/features/auth/hooks/useAuth';
 import AnalyteQcBanner from '../components/AnalyteQcBanner';
 import CalibrationCurveSection, { type StandardItem } from '../components/CalibrationCurveSection';
 import SampleEvaluationTable from '../components/SampleEvaluationTable';
-
-const PREVIEW_STANDARDS: Record<string, StandardItem[]> = {
-  Al: [
-    { standardName: 'Blank', nominalConc: 0, signal: 5 },
-    { standardName: 'Std 10', nominalConc: 10, signal: 25 },
-    { standardName: 'Std 50', nominalConc: 50, signal: 105 },
-    { standardName: 'Std 100', nominalConc: 100, signal: 205 },
-    { standardName: 'Std 300', nominalConc: 300, signal: 605 },
-    { standardName: 'Std 500', nominalConc: 500, signal: 1005 },
-  ],
-  Pb: [
-    { standardName: 'Blank', nominalConc: 0, signal: 100 },
-    { standardName: 'Std 10', nominalConc: 10, signal: 200 },
-    { standardName: 'Std 50', nominalConc: 50, signal: 600 },
-    { standardName: 'Std 100', nominalConc: 100, signal: 1100 },
-    { standardName: 'Std 300', nominalConc: 300, signal: 3100 },
-    { standardName: 'Std 500', nominalConc: 500, signal: 5100 },
-  ],
-};
-
-const PREVIEW_BATCH: CalibrationBatchResponse = {
-  id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
-  title: 'ICP-MS Heavy Metals Analysis: White Rice',
-  instrument: 'ICP-MS',
-  inputMode: 'raw_signal',
-  units: {
-    solutionConcUnit: 'ppb',
-    solidResultUnit: 'mg/kg',
-    weightUnit: 'g',
-    volumeUnit: 'mL',
-    signalUnit: 'cps',
-  },
-  qcProfileRef: {
-    id: PREVIEW_QC_PROFILES[0]!.id,
-    version: PREVIEW_QC_PROFILES[0]!.version,
-  },
-  qcProfileSnapshot: PREVIEW_QC_PROFILES[0]!,
-  qcStatus: 'INVALID_QC',
-  qcViolations: [
-    {
-      rule: 'CCV_RECOVERY',
-      analyte: 'Al',
-      sampleId: 'CCV1',
-      expected: '90.0% - 110.0%',
-      actual: '120.0%',
-      message: 'CCV recovery exceeds SOP tolerance limit.',
-      profileVersion: 1,
-      appliedCriteria: { testValue: 100, bandMaxConc: null, min: 90, max: 110 },
-    },
-    {
-      rule: 'SPIKE_RECOVERY',
-      analyte: 'Al',
-      sampleId: 'SP1',
-      expected: '60.0% - 115.0%',
-      actual: '140.0%',
-      message: 'Matrix spike recovery exceeds SOP tolerance limit.',
-      profileVersion: 1,
-      appliedCriteria: { testValue: 10, bandMaxConc: null, min: 60, max: 115 },
-    },
-    {
-      rule: 'DUPLICATE_RPD',
-      analyte: 'Al',
-      sampleId: 'D1',
-      expected: '≤ 25.0%',
-      actual: '80.0%',
-      message: 'Duplicate RPD exceeds SOP tolerance limit.',
-      profileVersion: 1,
-      appliedCriteria: { testValue: 7.5, bandMaxConc: null, min: null, max: 25 },
-    },
-  ],
-  analytesSummary: {
-    Al: {
-      slope: 2.0,
-      intercept: 5.0,
-      r: 1.0,
-      rSquared: 1.0,
-      syx: 0.0,
-      lodInstrument: 0.0,
-      loqInstrument: 0.0,
-    },
-    Pb: {
-      slope: 10.0,
-      intercept: 100.0,
-      r: 1.0,
-      rSquared: 1.0,
-      syx: 0.0,
-      lodInstrument: 0.0,
-      loqInstrument: 0.0,
-    },
-  },
-  evaluatedSamples: [
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f01',
-      sampleId: 'MB',
-      labSampleId: null,
-      sampleType: 'blank_method',
-      parentSampleId: null,
-      weight: null,
-      volume: null,
-      df: null,
-      analytes: {
-        Al: {
-          cRaw: 0.5,
-          cNet: 0.0,
-          concSolid: null,
-          detectionZone: 'NOT_DETECTED',
-          reportedValue: 'ND',
-          lodMethod: null,
-          loqMethod: null,
-        },
-        Pb: {
-          cRaw: 2.0,
-          cNet: 0.0,
-          concSolid: null,
-          detectionZone: 'NOT_DETECTED',
-          reportedValue: 'ND',
-          lodMethod: null,
-          loqMethod: null,
-        },
-      },
-    },
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f02',
-      sampleId: 'S1',
-      labSampleId: '291843',
-      sampleType: 'sample',
-      parentSampleId: null,
-      weight: 0.2014,
-      volume: 50,
-      df: 1,
-      analytes: {
-        Al: {
-          cRaw: 11.0,
-          cNet: 10.5,
-          concSolid: 2.60675,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '2.607 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-        },
-        Pb: {
-          cRaw: 12.0,
-          cNet: 10.0,
-          concSolid: 2.48262,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '2.483 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-        },
-      },
-    },
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f03',
-      sampleId: 'S2',
-      labSampleId: '291844',
-      sampleType: 'sample',
-      parentSampleId: null,
-      weight: 0.2005,
-      volume: 50,
-      df: 1,
-      analytes: {
-        Al: {
-          cRaw: 3.0,
-          cNet: 2.5,
-          concSolid: 0.62344,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '0.623 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-        },
-        Pb: {
-          cRaw: 1.0,
-          cNet: -1.0,
-          concSolid: null,
-          detectionZone: 'NOT_DETECTED',
-          reportedValue: 'ND',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-        },
-      },
-    },
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f04',
-      sampleId: 'CCV1',
-      labSampleId: null,
-      sampleType: 'ccv',
-      parentSampleId: null,
-      weight: null,
-      volume: null,
-      df: null,
-      analytes: {
-        Al: {
-          cRaw: 120.0,
-          cNet: 119.5,
-          concSolid: null,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '120.000 ppb',
-          lodMethod: null,
-          loqMethod: null,
-          ccvRecovery: 120.0,
-        },
-        Pb: {
-          cRaw: 50.0,
-          cNet: 48.0,
-          concSolid: null,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '50.000 ppb',
-          lodMethod: null,
-          loqMethod: null,
-          ccvRecovery: 100.0,
-        },
-      },
-    },
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f05',
-      sampleId: 'SP1',
-      labSampleId: null,
-      sampleType: 'spike',
-      parentSampleId: 'S1',
-      weight: 0.2,
-      volume: 50,
-      df: 1,
-      analytes: {
-        Al: {
-          cRaw: 25.0,
-          cNet: 24.5,
-          concSolid: 6.125,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '6.125 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-          spikeRecovery: 140.0,
-        },
-        Pb: {
-          cRaw: 17.0,
-          cNet: 15.0,
-          concSolid: 3.75,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '3.750 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-          spikeRecovery: 100.0,
-        },
-      },
-    },
-    {
-      id: 'd4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f06',
-      sampleId: 'D1',
-      labSampleId: null,
-      sampleType: 'duplicate',
-      parentSampleId: 'S1',
-      weight: 0.201,
-      volume: 50,
-      df: 1,
-      analytes: {
-        Al: {
-          cRaw: 5.0,
-          cNet: 4.5,
-          concSolid: 1.1194,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '1.119 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-          rpd: 80.0,
-        },
-        Pb: {
-          cRaw: 12.1,
-          cNet: 10.1,
-          concSolid: 2.51244,
-          detectionZone: 'VALID_QUANTIFICATION',
-          reportedValue: '2.512 mg/kg',
-          lodMethod: 0.0,
-          loqMethod: 0.0,
-          rpd: 1.0,
-        },
-      },
-    },
-  ],
-  createdAt: '2026-11-11T13:45:00.000Z',
-  updatedAt: '2026-11-11T13:45:00.000Z',
-};
+import { useCalibrationDetail } from '../hooks/useCalibrationDetail';
 
 export default function CalibrationDetailPage() {
-  const batch = PREVIEW_BATCH;
-  const analyteSymbols = Object.keys(batch.analytesSummary);
-  const [selectedAnalyte, setSelectedAnalyte] = useState<string>(analyteSymbols[0] ?? '');
-  const [downloadToast, setDownloadToast] = useState<string | null>(null);
+  const { id } = useParams<{ id: string }>();
+  const { clearSession } = useAuth();
+  const { detailBatch: batch, error, isLoading, refresh } = useCalibrationDetail(id);
 
-  const metrics = batch.analytesSummary[selectedAnalyte];
+  const analyteSymbols = useMemo(
+    () => (batch ? Object.keys(batch.analytesSummary) : []),
+    [batch],
+  );
+  const [selectedAnalyte, setSelectedAnalyte] = useState<string>('');
+  const [downloadNotice, setDownloadNotice] = useState<{
+    message: string;
+    tone: 'info' | 'error';
+  } | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
-  const handleDownload = (sampleRowId: string, sampleId: string) => {
-    // Planned endpoint: GET /api/v1/calibrations/{id}/samples/{sampleRowId}/export
-    setDownloadToast(
-      `Preview export ${sampleId}.xlsx (sampleRowId: ${sampleRowId.slice(0, 8)}…) with native Excel formulas.`,
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (analyteSymbols.length === 0) {
+      setSelectedAnalyte('');
+      return;
+    }
+    setSelectedAnalyte((prev) =>
+      prev && analyteSymbols.includes(prev) ? prev : analyteSymbols[0]!,
     );
-    setTimeout(() => setDownloadToast(null), 4000);
+  }, [analyteSymbols]);
+
+  const activeAnalyte =
+    selectedAnalyte && analyteSymbols.includes(selectedAnalyte)
+      ? selectedAnalyte
+      : (analyteSymbols[0] ?? '');
+
+  const metrics = batch && activeAnalyte ? batch.analytesSummary[activeAnalyte] : undefined;
+
+  const selectedStandards = useMemo<StandardItem[]>(() => {
+    if (!batch || !activeAnalyte) return [];
+    return batch.standards.flatMap((row) => {
+      const reading = row.readings[activeAnalyte];
+      if (!reading) return [];
+      return [
+        {
+          standardName: row.standardName,
+          nominalConc: reading.nominalConc,
+          signal: reading.signal,
+        },
+      ];
+    });
+  }, [batch, activeAnalyte]);
+
+  const showNotice = (message: string, tone: 'info' | 'error') => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    setDownloadNotice({ message, tone });
+    noticeTimerRef.current = window.setTimeout(() => {
+      setDownloadNotice(null);
+      noticeTimerRef.current = null;
+    }, 4000);
   };
+
+  const handleDownload = async (sampleRowId: string, sampleId: string) => {
+    if (!batch) return;
+
+    try {
+      const blob = await calibrationsApi.exportSampleExcel(batch.id, sampleRowId);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${sampleId}.xlsx`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showNotice(`Downloaded ${sampleId}.xlsx with native Excel formulas.`, 'info');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearSession();
+        return;
+      }
+      showNotice(`Export failed for ${sampleId}: ${getAuthErrorMessage(err)}`, 'error');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs font-mono text-slate-600"
+      >
+        Loading calibration batch...
+      </div>
+    );
+  }
+
+  if (error || !batch) {
+    return (
+      <div className="space-y-4">
+        <NavLink
+          to="/calibrations"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 transition-colors font-mono rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          Back to Batch List
+        </NavLink>
+
+        <div
+          role="alert"
+          className="bg-white rounded-xl border border-red-300 p-6 space-y-3 text-xs"
+        >
+          <div className="flex items-center gap-2 font-semibold text-red-700">
+            <WarningCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{error ?? 'Calibration batch not found.'}</span>
+          </div>
+          {id && (
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+              <Refresh className="w-3.5 h-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -348,17 +196,31 @@ export default function CalibrationDetailPage() {
         </div>
       </div>
 
-      {downloadToast && (
+      {downloadNotice && (
         <div
-          role="status"
+          role={downloadNotice.tone === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className="p-3.5 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-between shadow-lg"
+          className={`p-3.5 rounded-lg text-xs flex items-center justify-between shadow-lg ${
+            downloadNotice.tone === 'error'
+              ? 'bg-red-50 border border-red-300 text-red-800'
+              : 'bg-slate-900 text-white'
+          }`}
         >
           <div className="flex items-center gap-2">
-            <Download className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span className="font-mono">{downloadToast}</span>
+            {downloadNotice.tone === 'error' ? (
+              <WarningCircle className="w-4 h-4 text-red-700 shrink-0" aria-hidden="true" />
+            ) : (
+              <Download className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            )}
+            <span className="font-mono">{downloadNotice.message}</span>
           </div>
-          <span className="text-[10px] font-mono text-slate-300">ADR-0008 Export</span>
+          <span
+            className={`text-[10px] font-mono ${
+              downloadNotice.tone === 'error' ? 'text-red-700' : 'text-slate-300'
+            }`}
+          >
+            ADR-0008 Export
+          </span>
         </div>
       )}
 
@@ -373,10 +235,10 @@ export default function CalibrationDetailPage() {
             <button
               key={symbol}
               type="button"
-              aria-pressed={selectedAnalyte === symbol}
+              aria-pressed={activeAnalyte === symbol}
               onClick={() => setSelectedAnalyte(symbol)}
               className={`px-4 py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-                selectedAnalyte === symbol
+                activeAnalyte === symbol
                   ? 'bg-slate-900 text-white font-semibold shadow-xs'
                   : 'text-slate-700 hover:text-slate-900'
               }`}
@@ -388,7 +250,7 @@ export default function CalibrationDetailPage() {
       </div>
 
       <AnalyteQcBanner
-        analyteSymbol={selectedAnalyte}
+        analyteSymbol={activeAnalyte}
         violations={batch.qcViolations}
         minR={batch.qcProfileSnapshot.linearity.minR}
         actualR={metrics?.r}
@@ -396,20 +258,22 @@ export default function CalibrationDetailPage() {
 
       {metrics && (
         <CalibrationCurveSection
-          analyteSymbol={selectedAnalyte}
+          analyteSymbol={activeAnalyte}
           metrics={metrics}
           units={batch.units}
-          standards={PREVIEW_STANDARDS[selectedAnalyte]}
+          standards={selectedStandards}
           minR={batch.qcProfileSnapshot.linearity.minR}
         />
       )}
 
       <SampleEvaluationTable
-        analyteSymbol={selectedAnalyte}
+        analyteSymbol={activeAnalyte}
         units={batch.units}
         rows={batch.evaluatedSamples}
         qcViolations={batch.qcViolations}
-        onDownload={handleDownload}
+        onDownload={(sampleRowId, sampleId) => {
+          void handleDownload(sampleRowId, sampleId);
+        }}
       />
     </div>
   );

@@ -29,10 +29,11 @@ import type {
   InstrumentType,
   MetrologyUnits,
 } from '@/lib/api';
-import { PREVIEW_QC_PROFILES } from '../../qc/previewQcProfiles';
 import MetadataWizard from '../components/MetadataWizard';
 import StandardWizard from '../components/StandardWizard';
 import SampleWizard from '../components/SampleWizard';
+import { useCalibrationCreate } from '../hooks/useCalibrationCreate';
+import { useQcProfiles } from '@/features/qc/hooks/useQcProfiles';
 
 type SolutionConcUnit = MetrologyUnits['solutionConcUnit'];
 type SolidResultUnit = MetrologyUnits['solidResultUnit'];
@@ -40,30 +41,9 @@ type WeightUnit = MetrologyUnits['weightUnit'];
 type VolumeUnit = MetrologyUnits['volumeUnit'];
 type SignalUnit = MetrologyUnits['signalUnit'];
 
-const INITIAL_ANALYTES: string[] = ['Cd'];
+const INITIAL_ANALYTES: string[] = [];
 
-const INITIAL_ROUTINE_SAMPLES: SampleRowState[] = [
-  {
-    id: 'S1',
-    labSampleId: '',
-    type: 'sample',
-    parent: '',
-    weight: 0.2014,
-    vol: 50,
-    df: 1,
-    readings: {},
-  },
-  {
-    id: 'S2',
-    labSampleId: '',
-    type: 'sample',
-    parent: '',
-    weight: 0.2005,
-    vol: 50,
-    df: 1,
-    readings: {},
-  },
-];
+const INITIAL_ROUTINE_SAMPLES: SampleRowState[] = [];
 
 const INITIAL_QC_SAMPLES: SampleRowState[] = [
   {
@@ -88,21 +68,22 @@ const INITIAL_QC_SAMPLES: SampleRowState[] = [
   {
     id: 'SP1',
     type: 'spike',
-    parent: 'S1',
-    weight: 0.2,
-    vol: 50,
-    df: 1,
+    parent: '',
+    weight: null,
+    vol: null,
+    df: null,
     spikeAdded: {},
     readings: {},
   },
-  { id: 'D1', type: 'duplicate', parent: 'S1', weight: 0.201, vol: 50, df: 1, readings: {} },
+  { id: 'D1', type: 'duplicate', parent: '', weight: null, vol: null, df: null, readings: {} },
 ];
 
 export default function CalibrationWizardPage() {
   const navigate = useNavigate();
+  const {createBatch, error, isCreating} = useCalibrationCreate()
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
-  const [title, setTitle] = useState('ICP-MS Heavy Metals Analysis: White Rice');
+  const [title, setTitle] = useState('');
   const [instrument, setInstrument] = useState<InstrumentType>('ICP-MS');
   const [inputMode, setInputMode] = useState<InputMode>('raw_signal');
   const [unit, setUnit] = useState<SolutionConcUnit>('ppm');
@@ -110,7 +91,14 @@ export default function CalibrationWizardPage() {
   const [weightUnit, setWeightUnit] = useState<WeightUnit>('g');
   const [volumeUnit, setVolumeUnit] = useState<VolumeUnit>('mL');
   const [signalUnit, setSignalUnit] = useState<SignalUnit>('cps');
-  const [qcProfileId, setQcProfileId] = useState<string>(PREVIEW_QC_PROFILES[0]!.id);
+  const {
+    profiles,
+    isLoading: qcProfilesLoading,
+    error: qcProfilesError,
+    refresh: refreshQcProfiles,
+  } = useQcProfiles();
+  const [qcProfileId, setQcProfileId] = useState<string>('');
+  const [qcSelectionError, setQcSelectionError] = useState<string | null>(null);
 
   const [analytes, setAnalytes] = useState<string[]>(INITIAL_ANALYTES);
   const [editingAnalyte, setEditingAnalyte] = useState<string | null>(null);
@@ -149,6 +137,12 @@ export default function CalibrationWizardPage() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!qcProfileId && profiles.length > 0) {
+      setQcProfileId(profiles[0]!.id)
+    }
+  }, [profiles, qcProfileId])
 
   useEffect(() => {
     if (analytes.length === 0 && step > 1) {
@@ -251,7 +245,13 @@ export default function CalibrationWizardPage() {
     }, 4500);
   };
 
-  const handleSubmitBatch = () => {
+  const handleSubmitBatch = async () => {
+    if (!qcProfileId) {
+      setQcSelectionError('Select or create a QC criteria profile in Step 1 before saving.');
+      return;
+    }
+    setQcSelectionError(null);
+
     const payload: CalibrationBatchRequest = {
       title: title.trim() || 'Untitled Calibration Batch',
       instrument,
@@ -268,9 +268,14 @@ export default function CalibrationWizardPage() {
       standards: toStandardRowInputs(standardGroups),
       samples: toSampleRowInputs(sampleRows, qcRows, analytes),
     };
-    // Preview mode: payload is strictly typed as CalibrationBatchRequest for POST /api/v1/calibrations.
-    void payload;
-    navigate('/calibrations/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d');
+    try {
+      const created = await createBatch(payload);
+      if (created) {
+        navigate(`/calibrations/${created.id}`);
+      }
+    } catch {
+      // Error state is handled by useCalibrationCreate and rendered in SampleWizard.
+    }
   };
 
   return (
@@ -367,8 +372,14 @@ export default function CalibrationWizardPage() {
           volumeUnit={volumeUnit}
           setVolumeUnit={setVolumeUnit}
           qcProfileId={qcProfileId}
-          setQcProfileId={setQcProfileId}
-          qcProfiles={PREVIEW_QC_PROFILES}
+          setQcProfileId={(nextId) => {
+            setQcProfileId(nextId);
+            setQcSelectionError(null);
+          }}
+          qcProfiles={profiles}
+          qcProfilesLoading={qcProfilesLoading}
+          qcProfilesError={qcProfilesError}
+          onRetryQcProfiles={() => void refreshQcProfiles()}
           canProceedToStep2={canProceedToStep2}
           setSignalUnit={setSignalUnit}
           setStep={setStep}
@@ -411,7 +422,17 @@ export default function CalibrationWizardPage() {
           pasteNotice={pasteNotice?.message ?? null}
           onNotice={(msg) => handleNotice(msg, 'info')}
           setStep={setStep}
-          onSubmitBatch={handleSubmitBatch}
+          onSubmitBatch={() => {
+            void handleSubmitBatch();
+          }}
+          isSubmitting={isCreating}
+          submitError={
+            error ??
+            qcSelectionError ??
+            (!qcProfilesLoading && !qcProfileId
+              ? 'No QC criteria profile selected. Return to Step 1 to select or create one.'
+              : null)
+          }
         />
       )}
     </div>

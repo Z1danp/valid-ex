@@ -18,7 +18,7 @@ import type { Point, Regression } from './types';
  *   sxy   = Σ(x - xMean)(y - yMean)
  *   slope = sxy / sxx
  *   intercept = yMean - slope * xMean
- *   ssRes = syy - slope * sxy
+ *   ssRes = Σ((y - yMean) - slope * (x - xMean))^2
  *   syx   = sqrt(ssRes / (n - 2))
  *   r     = sxy / sqrt(sxx * syy)   (r = 0 bila syy === 0)
  */
@@ -54,7 +54,11 @@ export function linearRegression(points: Point[]): Regression {
 
   const slope = sxy / sxx;
   const intercept = yMean - slope * xMean;
-  const ssRes = syy - slope * sxy;
+  let ssRes = 0;
+  for (const p of points) {
+    const residual = (p.y - yMean) - slope * (p.x - xMean);
+    ssRes += residual * residual;
+  }
   const syx = Math.sqrt(ssRes / (n - 2));
   const denom = Math.sqrt(sxx * syy);
   const r = denom === 0 ? 0 : sxy / denom;

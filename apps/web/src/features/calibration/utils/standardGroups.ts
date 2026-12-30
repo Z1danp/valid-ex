@@ -16,12 +16,12 @@ export interface StandardGroup {
 }
 
 const DEFAULT_STANDARD_LEVELS = [
-  { name: 'Blank', nominal: 0, signal: 0 },
-  { name: 'Std 10', nominal: 10, signal: 10 },
-  { name: 'Std 50', nominal: 50, signal: 50 },
-  { name: 'Std 100', nominal: 100, signal: 100 },
-  { name: 'Std 300', nominal: 300, signal: 300 },
-  { name: 'Std 500', nominal: 500, signal: 500 },
+  { name: 'Blank', nominal: 0 },
+  { name: 'Std 10', nominal: 10 },
+  { name: 'Std 50', nominal: 50 },
+  { name: 'Std 100', nominal: 100 },
+  { name: 'Std 300', nominal: 300 },
+  { name: 'Std 500', nominal: 500 },
 ] as const;
 
 export function parseNominalFromName(name: string): number | undefined {
@@ -76,7 +76,6 @@ export function createEmptyStandardRows(count = 6): StandardGroupRow[] {
 }
 
 export function createInitialStandardGroups(analytes: readonly string[]): StandardGroup[] {
-  const firstAnalyte = analytes[0];
   return [
     {
       id: 'group-1',
@@ -85,7 +84,7 @@ export function createInitialStandardGroups(analytes: readonly string[]): Standa
         standardName: lvl.name,
         nominalConc: lvl.nominal,
         nominalConcManual: false,
-        signals: firstAnalyte ? { [firstAnalyte]: lvl.signal } : {},
+        signals: {},
       })),
     },
   ];

@@ -1070,6 +1070,7 @@ components:
         - qcProfileSnapshot
         - qcStatus
         - qcViolations
+        - standards
         - analytesSummary
         - evaluatedSamples
         - createdAt
@@ -1097,6 +1098,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QCViolationRecord'
+        standards:
+          type: array
+          description: "Deret titik standar kalibrasi yang tersimpan pada batch ini (sumber scatter plot & tabel standar halaman detail)."
+          items:
+            $ref: '#/components/schemas/StandardRowInput'
         analytesSummary:
           type: object
           description: "Map nama analit -> ringkasan metrologi kurva regresi"

@@ -55,7 +55,19 @@ test('parseOptionalNumberFromInput distinguishes empty, zero, negative, and inva
 
 test('syncStandardGroupsWithAnalytes adds new analytes with empty signals and prunes removed ones', () => {
   const initial = createInitialStandardGroups(['Cd']);
-  const withAdded = syncStandardGroupsWithAnalytes(initial, ['Cd', 'Hg']);
+  assert.equal(initial[0]?.rows[0]?.signals.Cd, undefined);
+
+  const seeded: StandardGroup[] = initial.map((group) => ({
+    ...group,
+    rows: group.rows.map((row, idx) =>
+      idx === 0
+        ? { ...row, signals: { Cd: 0 } }
+        : idx === 1
+          ? { ...row, signals: { Cd: 10 } }
+          : row,
+    ),
+  }));
+  const withAdded = syncStandardGroupsWithAnalytes(seeded, ['Cd', 'Hg']);
 
   assert.equal(withAdded.length, 1);
   assert.deepEqual(withAdded[0]?.analytes, ['Cd', 'Hg']);

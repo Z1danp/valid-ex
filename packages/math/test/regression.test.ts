@@ -65,6 +65,16 @@ describe('linearRegression — FALSIFIKASI catastrophic cancellation (Layer -1)'
     expect(rel(r.intercept, expected.intercept)).toBeLessThan(1e-9);
     expect(rel(r.r, expected.r)).toBeLessThan(1e-9);
   });
+
+  it('garis sempurna desimal (y = 0.31x + 0.1): syx tidak boleh NaN akibat ssRes negatif', () => {
+    const points = [0, 1, 2, 3, 4, 5].map((x) => ({ x, y: 0.31 * x + 0.1 }));
+    const r = linearRegression(points);
+    expect(abs(r.slope, 0.31)).toBeLessThan(1e-12);
+    expect(abs(r.intercept, 0.1)).toBeLessThan(1e-12);
+    expect(Number.isFinite(r.syx)).toBe(true);
+    expect(r.syx).toBeGreaterThanOrEqual(0);
+    expect(r.syx).toBeLessThan(1e-12);
+  });
 });
 
 describe('linearRegression — guards', () => {

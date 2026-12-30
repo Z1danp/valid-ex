@@ -1,5 +1,6 @@
-import { Plus, Xmark, EditPencil, WarningTriangle, ArrowRight } from 'iconoir-react';
+import { ArrowRight, EditPencil, Plus, Refresh, WarningCircle, WarningTriangle, Xmark } from 'iconoir-react';
 import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import type {
   CalibrationBatchRequest,
   InputMode,
@@ -39,6 +40,9 @@ interface MetadataWizardProps {
   qcProfileId: CalibrationBatchRequest['qcProfileId'];
   setQcProfileId: (id: CalibrationBatchRequest['qcProfileId']) => void;
   qcProfiles: QCCriteriaProfile[];
+  qcProfilesLoading?: boolean;
+  qcProfilesError?: string | null;
+  onRetryQcProfiles?: () => void;
   analytes: CalibrationBatchRequest['analytes'];
   onAddAnalyte: (rawSymbol: string) => void;
   handleRenameAnalyte: (oldSymbol: string, newSymbolRaw: string) => void;
@@ -70,6 +74,9 @@ export default function MetadataWizard({
   qcProfileId,
   setQcProfileId,
   qcProfiles,
+  qcProfilesLoading = false,
+  qcProfilesError = null,
+  onRetryQcProfiles,
   analytes,
   onAddAnalyte,
   handleRenameAnalyte,
@@ -253,16 +260,55 @@ export default function MetadataWizard({
             <select
               id="batch-qc-profile"
               value={qcProfileId}
+              disabled={qcProfilesLoading || qcProfiles.length === 0}
               onChange={(e) => setQcProfileId(e.target.value)}
-              className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="w-full min-h-9 px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white disabled:bg-slate-50 disabled:text-slate-500 text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
-              {qcProfiles.map((profile) => (
-                <option key={`${profile.id}-${profile.version}`} value={profile.id}>
-                  {profile.name} Rev.{profile.version} (r &ge; {profile.linearity.minR},{' '}
-                  {profile.methodRef})
-                </option>
-              ))}
+              {qcProfilesLoading ? (
+                <option value="">Loading QC profiles...</option>
+              ) : qcProfiles.length === 0 ? (
+                <option value="">No QC profiles available</option>
+              ) : (
+                qcProfiles.map((profile) => (
+                  <option key={`${profile.id}-${profile.version}`} value={profile.id}>
+                    {profile.name} Rev.{profile.version} (r &ge; {profile.linearity.minR},{' '}
+                    {profile.methodRef})
+                  </option>
+                ))
+              )}
             </select>
+            {qcProfilesError ? (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 text-xs text-red-700 pt-0.5"
+              >
+                <span className="flex items-center gap-1.5">
+                  <WarningCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Failed to load QC profiles: {qcProfilesError}</span>
+                </span>
+                {onRetryQcProfiles && (
+                  <button
+                    type="button"
+                    onClick={onRetryQcProfiles}
+                    className="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-red-900 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  >
+                    <Refresh className="w-3 h-3" aria-hidden="true" />
+                    Retry
+                  </button>
+                )}
+              </div>
+            ) : !qcProfilesLoading && qcProfiles.length === 0 ? (
+              <p className="text-xs text-amber-800 pt-0.5">
+                No QC profile found.{' '}
+                <NavLink
+                  to="/qc-profiles/new"
+                  className="font-semibold underline underline-offset-2 hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  Create a QC profile
+                </NavLink>{' '}
+                before saving this batch.
+              </p>
+            ) : null}
           </div>
         </div>
 

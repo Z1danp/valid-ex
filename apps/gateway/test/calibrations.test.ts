@@ -217,6 +217,14 @@ describe('Stage 4C: QC Criteria Profiles & ACID Calibration Endpoints', () => {
     expect(batch.id).toEqual(expect.any(String));
     expect(batch.qcStatus).toBe('PASSED');
     expect(batch.qcProfileRef).toEqual({ id: profile.id, version: 1 });
+    expect(batch.standards).toHaveLength(6);
+    expect(batch.standards[0]).toEqual({
+      standardName: 'Blank',
+      readings: {
+        Pb: { nominalConc: 0, signal: 10 },
+        Cd: { nominalConc: 0, signal: 5 },
+      },
+    });
     expect(batch.evaluatedSamples).toHaveLength(3);
     expect(batch.evaluatedSamples[0].sampleId).toBe('Blank Mars');
     expect(batch.evaluatedSamples[0].weight).toBeNull();
@@ -242,6 +250,14 @@ describe('Stage 4C: QC Criteria Profiles & ACID Calibration Endpoints', () => {
     const logs = await db.select().from(auditLogs);
     expect(logs).toHaveLength(1);
     expect(logs[0]?.action).toBe('calibration.persisted');
+
+    // Verify GET /api/v1/calibrations/:id returns persisted standards too
+    const getRes = await app.request(`/api/v1/calibrations/${batch.id}`, {
+      headers: { Cookie: authCookie },
+    });
+    expect(getRes.status).toBe(200);
+    const fetched = await getRes.json();
+    expect(fetched.standards).toEqual(batch.standards);
   });
 
   it('POST /api/v1/calibrations rejects null prep params on sample and rejects non-null prep params on blank_method/ccv (400)', async () => {

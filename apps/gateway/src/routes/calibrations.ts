@@ -127,6 +127,7 @@ export function toCalibrationBatchResponse(
     qcProfileSnapshot: cal.qcProfileSnapshot,
     qcStatus: cal.qcStatus,
     qcViolations: cal.qcViolations,
+    standards: cal.points,
     analytesSummary: cal.analytesSummary,
     evaluatedSamples: rows.map((r) => ({
       id: r.id,

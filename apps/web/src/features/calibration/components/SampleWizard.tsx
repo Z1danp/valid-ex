@@ -43,6 +43,8 @@ export interface SampleWizardProps {
   onNotice: (msg: string) => void;
   setStep: (step: 1 | 2 | 3) => void;
   onSubmitBatch: () => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
 }
 
 export default function SampleWizard({
@@ -61,6 +63,8 @@ export default function SampleWizard({
   onNotice,
   setStep,
   onSubmitBatch,
+  isSubmitting = false,
+  submitError = null,
 }: SampleWizardProps) {
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const validationBoxRef = useRef<HTMLDivElement>(null);
@@ -78,6 +82,7 @@ export default function SampleWizard({
   };
 
   const handleSubmitClick = () => {
+    if (isSubmitting) return;
     if (validationIssues.length > 0) {
       setSubmitAttempted(true);
       window.requestAnimationFrame(() => {
@@ -219,22 +224,34 @@ export default function SampleWizard({
         )}
       </div>
 
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-700 bg-red-50 p-4 text-xs text-red-700 flex items-start gap-2"
+        >
+          <WarningCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="font-medium">{submitError}</span>
+        </div>
+      )}
+
       <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
         <button
           type="button"
+          disabled={isSubmitting}
           onClick={() => setStep(2)}
-          className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-lg border border-slate-500 bg-white hover:bg-slate-50 text-slate-900 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-lg border border-slate-500 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed text-slate-900 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to Standards
         </button>
         <button
           type="button"
+          disabled={isSubmitting}
           onClick={handleSubmitClick}
-          className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           <Table2Columns className="w-4 h-4" aria-hidden="true" />
-          Save Batch
+          {isSubmitting ? 'Saving Batch...' : 'Save Batch'}
         </button>
       </div>
     </div>
