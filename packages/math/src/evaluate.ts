@@ -110,6 +110,15 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
   // =========================================================================
   for (const analyte of input.analytes) {
     const criteria = resolveAnalyteCriteria(input.qcProfile, analyte);
+    const hasFiniteBand =
+      criteria.ccv.bands.some((b) => b.maxConc !== null) ||
+      criteria.spike.bands.some((b) => b.maxConc !== null) ||
+      criteria.duplicate.bands.some((b) => b.maxConc !== null);
+    if (hasFiniteBand && input.qcProfile.solutionConcUnit !== input.units.solutionConcUnit) {
+      throw new Error(
+        `QC profile unit '${input.qcProfile.solutionConcUnit}' does not match batch unit '${input.units.solutionConcUnit}' for analyte '${analyte}'`,
+      );
+    }
 
     // Standards: readings[analyte] = { nominalConc, signal } → Point { x, y }
     // (beda dari sampel: readings[analyte] di sampel sudah number langsung)
