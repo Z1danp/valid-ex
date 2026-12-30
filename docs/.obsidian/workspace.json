@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "CONTEXT.md",
+                "file": "adr/README.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,7 +21,7 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "CONTEXT"
+              "title": "README"
             }
           }
         ]
@@ -193,6 +193,8 @@
   },
   "active": "cc58cd1b0c0069c2",
   "lastOpenFiles": [
+    "adr/0011-icp-mvp-scope-and-strict-qc-unit-matching.md",
+    "CONTEXT.md",
     "INVARIANTS.md",
     "adr/0001-design-first-openapi.md",
     "self-thaught/feature/calibrations/hook-useCalibrationCreate-design.md",
