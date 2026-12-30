@@ -2,13 +2,7 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const authProviderEnum = pgEnum('auth_provider', ['local', 'google']);
 
-export const instrumentTypeEnum = pgEnum('instrument_type', [
-  'ICP-MS',
-  'ICP-OES',
-  'AAS',
-  'HPLC',
-  'GC-MS',
-]);
+export const instrumentTypeEnum = pgEnum('instrument_type', ['ICP-MS', 'ICP-OES']);
 
 export const inputModeEnum = pgEnum('input_mode', ['raw_signal', 'in_vial_concentration']);
 

@@ -249,7 +249,7 @@ export interface components {
          * @example ICP-MS
          * @enum {string}
          */
-        InstrumentType: "ICP-MS" | "ICP-OES" | "AAS" | "HPLC" | "GC-MS";
+        InstrumentType: "ICP-MS" | "ICP-OES";
         /**
          * @description Menentukan SEMANTIK `SampleRowInput.readings` (bukan standar kalibrasi):
          *     - raw_signal: readings berisi detector response (cps/intensitas/luas area). C_sample diperoleh via inverse regression (y - c) / m.

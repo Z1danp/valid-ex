@@ -50,7 +50,7 @@
 
 ## 3. Keputusan Scope MVP & Deployment (Di Luar `@valid-ex/math`)
 
-- [ ] **Persempit `InstrumentType` ke `['ICP-MS', 'ICP-OES']`** (karena data & SOP terverifikasi baru dari `ICP-MS`/`ICP-OES`; fitur QC khusus `HPLC`/`GC-MS` seperti SST, RT, tuning MS, rasio ion belum ada):
+- [x] **Persempit `InstrumentType` ke `['ICP-MS', 'ICP-OES']`** (selesai; migrasi `0003_narrow_instrument_type_enum.sql` sudah lulus uji PGlite, tinggal dijalankan ke DB Neon remote saat siap deploy; `signalUnit` (`abs`, `peak_area`) sementara dibiarkan):
   - `packages/contracts/openapi.yaml` + jalankan `pnpm gen:contracts`
   - `apps/gateway/src/routes/calibrations.ts` (Zod enum)
   - `apps/web/src/features/calibration/components/MetadataWizard.tsx` (dropdown `<select>`)

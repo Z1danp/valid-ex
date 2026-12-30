@@ -127,9 +127,6 @@ export default function MetadataWizard({
               >
                 <option value="ICP-MS">ICP-MS</option>
                 <option value="ICP-OES">ICP-OES</option>
-                <option value="AAS">AAS</option>
-                <option value="HPLC">HPLC</option>
-                <option value="GC-MS">GC-MS</option>
               </select>
             </div>
 

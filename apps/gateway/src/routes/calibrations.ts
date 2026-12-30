@@ -97,7 +97,7 @@ const SampleRowInputSchema: z.ZodType<components['schemas']['SampleRowInput']> =
 const CalibrationBatchRequestSchema: z.ZodType<components['schemas']['CalibrationBatchRequest']> =
   z.object({
     title: z.string().trim().min(1),
-    instrument: z.enum(['ICP-MS', 'ICP-OES', 'AAS', 'HPLC', 'GC-MS']),
+    instrument: z.enum(['ICP-MS', 'ICP-OES']),
     inputMode: z.enum(['raw_signal', 'in_vial_concentration']),
     units: MetrologyUnitsSchema,
     qcProfileId: z.string().uuid(),

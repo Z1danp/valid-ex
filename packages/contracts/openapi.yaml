@@ -519,7 +519,7 @@ components:
     # -----------------------------------------------------------------------
     InstrumentType:
       type: string
-      enum: [ICP-MS, ICP-OES, AAS, HPLC, GC-MS]
+      enum: [ICP-MS, ICP-OES]
       example: "ICP-MS"
 
     InputMode:
