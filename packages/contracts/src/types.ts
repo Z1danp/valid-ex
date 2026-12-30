@@ -154,6 +154,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/export-stateless": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluasi metrologi & ekspor batch Excel (.xlsx) tanpa login dan tanpa database (ADR-0012, ADR-0013)
+         * @description Endpoint mode tamu (*stateless / zero DB retention*): tidak memerlukan autentikasi cookie
+         *     dan tidak menulis/membaca database PostgreSQL. Gateway memvalidasi kontrak, menghitung ulang
+         *     hasil & evaluasi QC melalui `@valid-ex/math`, lalu meneruskan payload ke layanan renderer
+         *     Python (`openpyxl`) menggunakan `EXCEL_SERVICE_SECRET` di sisi server.
+         *     Catatan privasi: data melintasi RAM gateway dan layanan Python selama proses render
+         *     (*zero DB retention*, bukan *zero-upload*).
+         */
+        post: operations["exportStatelessBatchExcel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/qc-profiles": {
         parameters: {
             query?: never;
@@ -543,6 +568,27 @@ export interface components {
              *       "Cd",
              *       "As",
              *       "Hg"
+             *     ]
+             */
+            analytes: string[];
+            standards: components["schemas"]["StandardRowInput"][];
+            samples: components["schemas"]["SampleRowInput"][];
+        };
+        /**
+         * @description Payload ekspor mode tamu (ADR-0013). Berbeda dari `CalibrationBatchRequest` yang memakai
+         *     `qcProfileId` dari database, endpoint stateless menerima definisi `qcProfile` langsung
+         *     (mis. profil default atau kustom dari `localStorage` browser).
+         */
+        StatelessExportRequest: {
+            /** @example Pengujian ICP-OES Batch Mo */
+            title: string;
+            instrument: components["schemas"]["InstrumentType"];
+            inputMode: components["schemas"]["InputMode"];
+            units: components["schemas"]["MetrologyUnits"];
+            qcProfile: components["schemas"]["QCCriteriaProfile"];
+            /**
+             * @example [
+             *       "Mo"
              *     ]
              */
             analytes: string[];
@@ -1062,6 +1108,77 @@ export interface operations {
             };
             401: components["responses"]["UnauthorizedError"];
             404: components["responses"]["NotFoundError"];
+        };
+    };
+    exportStatelessBatchExcel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatelessExportRequest"];
+            };
+        };
+        responses: {
+            /** @description File spreadsheet binary hasil olah data (.xlsx), 1 file = 1 batch */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["BadRequestError"];
+            /** @description Ukuran payload melampaui batas maksimum server */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Pelanggaran batas metrologi atau input renderer tidak valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Batas jumlah permintaan per IP terlampaui (*rate limit*) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Layanan renderer Excel gagal memproses permintaan */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Layanan renderer Excel belum dikonfigurasi pada server */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     listQcProfiles: {

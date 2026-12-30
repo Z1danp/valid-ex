@@ -305,6 +305,70 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
 
+  /export-stateless:
+    post:
+      tags: [Reports]
+      summary: Evaluasi metrologi & ekspor batch Excel (.xlsx) tanpa login dan tanpa database (ADR-0012, ADR-0013)
+      description: |
+        Endpoint mode tamu (*stateless / zero DB retention*): tidak memerlukan autentikasi cookie
+        dan tidak menulis/membaca database PostgreSQL. Gateway memvalidasi kontrak, menghitung ulang
+        hasil & evaluasi QC melalui `@valid-ex/math`, lalu meneruskan payload ke layanan renderer
+        Python (`openpyxl`) menggunakan `EXCEL_SERVICE_SECRET` di sisi server.
+        Catatan privasi: data melintasi RAM gateway dan layanan Python selama proses render
+        (*zero DB retention*, bukan *zero-upload*).
+      operationId: exportStatelessBatchExcel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatelessExportRequest'
+      responses:
+        '200':
+          description: File spreadsheet binary hasil olah data (.xlsx), 1 file = 1 batch
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: 'attachment; filename="ValidEx_ICP-OES_Batch_Mo.xlsx"'
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '413':
+          description: Ukuran payload melampaui batas maksimum server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Pelanggaran batas metrologi atau input renderer tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Batas jumlah permintaan per IP terlampaui (*rate limit*)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Layanan renderer Excel gagal memproses permintaan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Layanan renderer Excel belum dikonfigurasi pada server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 # ===========================================================================
 # QC CRITERIA PROFILE DOMAIN (Governed, Versioned)
 # ===========================================================================
@@ -904,6 +968,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SampleRowInput'
+          maxItems: 250 # Invariant T2: serverless memory bound
+
+    StatelessExportRequest:
+      type: object
+      required:
+        - title
+        - instrument
+        - inputMode
+        - units
+        - qcProfile
+        - analytes
+        - standards
+        - samples
+      description: |
+        Payload ekspor mode tamu (ADR-0013). Berbeda dari `CalibrationBatchRequest` yang memakai
+        `qcProfileId` dari database, endpoint stateless menerima definisi `qcProfile` langsung
+        (mis. profil default atau kustom dari `localStorage` browser).
+      properties:
+        title:
+          type: string
+          example: "Pengujian ICP-OES Batch Mo"
+        instrument:
+          $ref: '#/components/schemas/InstrumentType'
+        inputMode:
+          $ref: '#/components/schemas/InputMode'
+        units:
+          $ref: '#/components/schemas/MetrologyUnits'
+        qcProfile:
+          $ref: '#/components/schemas/QCCriteriaProfile'
+        analytes:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          example: ["Mo"]
+        standards:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandardRowInput'
+          minItems: 4 # Blank + minimal 3 titik screening (Invariant D1: 5 untuk kurva formal)
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/SampleRowInput'
+          minItems: 1
           maxItems: 250 # Invariant T2: serverless memory bound
 
     AnalyteCurveMetrics:

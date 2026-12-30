@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { Database } from '@valid-ex/db';
 import { createAuthRoutes, type GoogleTokenPayload } from './routes/auth';
 import { createCalibrationRoutes } from './routes/calibrations';
+import { createExportStatelessRoutes } from './routes/export-stateless';
 import { createQcProfileRoutes } from './routes/qc-profiles';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -12,6 +13,10 @@ export type AppDeps = {
   db?: Database;
   jwtSecret?: string;
   verifyGoogleToken?: (idToken: string) => Promise<GoogleTokenPayload>;
+  excelServiceUrl?: string;
+  excelServiceSecret?: string;
+  exportFetch?: typeof fetch;
+  exportRateLimitMax?: number;
 };
 
 const require = createRequire(import.meta.url);
@@ -31,6 +36,17 @@ export function createApp(deps: AppDeps = {}) {
   })
 
   app.get('/docs', swaggerUI({url: '/api/v1/openapi.yaml'}))
+
+  // Mode tamu (ADR-0013): dipasang di luar `if (deps.db)` agar jalan tanpa login & tanpa DB.
+  app.route(
+    '/export-stateless',
+    createExportStatelessRoutes({
+      excelServiceUrl: deps.excelServiceUrl ?? process.env.EXCEL_SERVICE_URL,
+      excelServiceSecret: deps.excelServiceSecret ?? process.env.EXCEL_SERVICE_SECRET,
+      fetchImpl: deps.exportFetch,
+      rateLimitMax: deps.exportRateLimitMax,
+    }),
+  );
 
   if (deps.db) {
     const jwtSecret = deps.jwtSecret ?? process.env.JWT_SECRET ?? 'dev-fallback-secret';

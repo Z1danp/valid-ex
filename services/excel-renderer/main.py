@@ -13,16 +13,21 @@ import re
 from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from generate_report import MAX_SAMPLE_ROWS, build_batch_workbook_bytes
 
 app = FastAPI(title="valid-ex Excel Renderer", version="0.1.0")
 
 SAFE_FILENAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
+SOLID_SAMPLE_TYPES = ("sample", "spike", "duplicate")
 
 
-class MetrologyUnits(BaseModel):
+class StrictBaseModel(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
+
+class MetrologyUnits(StrictBaseModel):
     solutionConcUnit: Literal["ppm", "ppb", "ppt"]
     solidResultUnit: Literal["mg/kg", "ug/kg", "percent"]
     weightUnit: Literal["g", "mg"]
@@ -30,17 +35,17 @@ class MetrologyUnits(BaseModel):
     signalUnit: Literal["cps", "intensity", "peak_area", "abs"]
 
 
-class StandardPointReading(BaseModel):
+class StandardPointReading(StrictBaseModel):
     nominalConc: float
     signal: float
 
 
-class StandardRowInput(BaseModel):
+class StandardRowInput(StrictBaseModel):
     standardName: str = Field(min_length=1)
     readings: dict[str, StandardPointReading]
 
 
-class SampleRowInput(BaseModel):
+class SampleRowInput(StrictBaseModel):
     sampleId: str = Field(min_length=1)
     labSampleId: str | None = None
     sampleType: Literal["sample", "blank_method", "ccv", "spike", "duplicate"]
@@ -52,15 +57,29 @@ class SampleRowInput(BaseModel):
     expectedConc: dict[str, float] | None = None
     readings: dict[str, float]
 
+    @model_validator(mode="after")
+    def validate_prep_params_by_type(self) -> "SampleRowInput":
+        if self.sampleType in SOLID_SAMPLE_TYPES:
+            if self.weight is None or self.volume is None or self.df is None:
+                raise ValueError(
+                    f"weight, volume, and df are required (> 0) for sampleType '{self.sampleType}'."
+                )
+        else:
+            if self.weight is not None or self.volume is not None or self.df is not None:
+                raise ValueError(
+                    f"weight, volume, and df must be null for solution-only sampleType '{self.sampleType}'."
+                )
+        return self
 
-class QcProfileSummary(BaseModel):
+
+class QcProfileSummary(StrictBaseModel):
     name: str = Field(min_length=1)
     version: int = Field(ge=1)
     methodRef: str = Field(min_length=1)
     minR: float
 
 
-class QcViolationItem(BaseModel):
+class QcViolationItem(StrictBaseModel):
     rule: str
     analyte: str
     sampleId: str | None = None
@@ -69,7 +88,7 @@ class QcViolationItem(BaseModel):
     message: str
 
 
-class BatchExportRequest(BaseModel):
+class BatchExportRequest(StrictBaseModel):
     title: str = Field(min_length=1)
     instrument: Literal["ICP-MS", "ICP-OES"]
     inputMode: Literal["raw_signal", "in_vial_concentration"]
