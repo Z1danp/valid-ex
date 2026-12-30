@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "adr/README.md",
+                "file": "MODULES_AND_FLOW.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,7 +21,7 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "README"
+              "title": "MODULES_AND_FLOW"
             }
           }
         ]
@@ -193,8 +193,11 @@
   },
   "active": "cc58cd1b0c0069c2",
   "lastOpenFiles": [
-    "adr/0011-icp-mvp-scope-and-strict-qc-unit-matching.md",
+    "adr/0012-python-openpyxl-excel-export-service.md",
     "CONTEXT.md",
+    "MODULES_AND_FLOW.md",
+    "adr/README.md",
+    "adr/0011-icp-mvp-scope-and-strict-qc-unit-matching.md",
     "INVARIANTS.md",
     "adr/0001-design-first-openapi.md",
     "self-thaught/feature/calibrations/hook-useCalibrationCreate-design.md",
