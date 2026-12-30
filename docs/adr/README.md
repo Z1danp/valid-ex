@@ -18,6 +18,7 @@ Dokumen ini memuat keputusan arsitektur penting (_One-Way Door Decisions_) yang 
 | [ADR-0008](file:///home/zidan/Projects/learning-hub/project-docs/valid-ex/adr/0008-sample-row-export.md)                             | Sample-Row Persistence with Per-Sample Excel Export             | **Accepted** | 2026-10-15 | Schema, One Excel per Sample, Optional Lab Sample ID    |
 | [ADR-0009](./0009-httponly-cookie-jwt-auth.md)                                                                                       | Stateless JWT Authentication via HttpOnly Cookie (`CookieAuth`) | **Accepted** | 2026-10-27 | Auth, HttpOnly Cookie, JWT                              |
 | [ADR-0010](./0010-solution-only-qc-and-metrology-verification.md)                                                                    | Solution-Only QC Rows & Two-Tier Metrology Verification         | **Accepted** | 2026-11-21 | OpenAPI, Nullable QC Prep Params, NIST Norris, ICP-OES  |
+| [ADR-0011](./0011-icp-mvp-scope-and-strict-qc-unit-matching.md)                                                                      | ICP-MS/ICP-OES MVP Scope & Fail-Fast QC Profile Unit Matching   | **Accepted** | 2026-12-30 | OpenAPI, PG Enum Migration, Fail-Fast Unit Check        |
 
 ---
 
