@@ -3,7 +3,7 @@
 - **Status**: Proposed *(menunggu verifikasi PoC visual di Microsoft Excel / LibreOffice sebelum menggantikan cakupan ekspor `ADR-0004`)*
 - **Date**: 2026-12-30
 - **Deciders**: Zidan
-- **Supersedes (partial, setelah Accepted)**: Cakupan *tanpa native OpenXML chart* dan pilihan library `exceljs` pada `ADR-0004` (`docs/adr/0004-in-memory-exceljs-export-with-bounded-payload.md`)
+- **Supersedes (partial, setelah Accepted)**: Cakupan *tanpa native OpenXML chart* dan pilihan library `exceljs` pada `ADR-0004` (`docs/adr/0004-in-memory-exceljs-export-with-bounded-payload.md`), serta format ekspor per-sampel pada `ADR-0008` (`docs/adr/0008-sample-row-export.md`) — diganti menjadi **1 file `.xlsx` = 1 batch** (1 sheet `Summary & QC` + 1 sheet per analit).
 - **Consulted**: `docs/INVARIANTS.md`, `docs/adr/0003-isomorphic-typescript-math-engine.md`, `docs/adr/0004-in-memory-exceljs-export-with-bounded-payload.md`, `docs/adr/0008-sample-row-export.md`, `apps/gateway/src/lib/excel.ts`, `references/Instrumentations/ICP-MS/Olah data ICP-OES.xlsx`
 
 ---
