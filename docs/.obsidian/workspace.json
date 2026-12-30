@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "MODULES_AND_FLOW.md",
+                "file": "adr/0013-guest-mode-localstorage-and-stateless-export.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,7 +21,7 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "MODULES_AND_FLOW"
+              "title": "0013-guest-mode-localstorage-and-stateless-export"
             }
           }
         ]
@@ -193,9 +193,10 @@
   },
   "active": "cc58cd1b0c0069c2",
   "lastOpenFiles": [
+    "MODULES_AND_FLOW.md",
+    "adr/0013-guest-mode-localstorage-and-stateless-export.md",
     "adr/0012-python-openpyxl-excel-export-service.md",
     "CONTEXT.md",
-    "MODULES_AND_FLOW.md",
     "adr/README.md",
     "adr/0011-icp-mvp-scope-and-strict-qc-unit-matching.md",
     "INVARIANTS.md",

@@ -20,6 +20,7 @@ Dokumen ini memuat keputusan arsitektur penting (_One-Way Door Decisions_) yang 
 | [ADR-0010](./0010-solution-only-qc-and-metrology-verification.md)                                                                    | Solution-Only QC Rows & Two-Tier Metrology Verification         | **Accepted** | 2026-11-21 | OpenAPI, Nullable QC Prep Params, NIST Norris, ICP-OES  |
 | [ADR-0011](./0011-icp-mvp-scope-and-strict-qc-unit-matching.md)                                                                      | ICP-MS/ICP-OES MVP Scope & Fail-Fast QC Profile Unit Matching   | **Accepted** | 2026-12-30 | OpenAPI, PG Enum Migration, Fail-Fast Unit Check        |
 | [ADR-0012](./0012-python-openpyxl-excel-export-service.md)                                                                           | Python `openpyxl` Export Service on Vercel Python Runtime       | **Proposed** | 2026-12-30 | Excel Export, ScatterChart, Trendline, Python Runtime   |
+| [ADR-0013](./0013-guest-mode-localstorage-and-stateless-export.md)                                                                   | Single-Deployment Guest Mode (`localStorage` + Stateless Proxy) | **Accepted** | 2026-12-30 | Guest Mode, Optional Login, localStorage, Export Proxy  |
 
 ---
 
