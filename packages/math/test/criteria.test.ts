@@ -29,6 +29,15 @@ describe('validateProfile', () => {
     expect(() => validateProfile(bad)).toThrow();
   });
 
+  it('menolak band RPD yang tidak diakhiri catch-all (maxConc null)', () => {
+    const bad = clone(BANDED_TEST_PROFILE) as QcCriteriaProfile;
+    bad.analytes.Al!.duplicate.bands = [
+      { maxConc: 10, maxRpd: 30 },
+      { maxConc: 100, maxRpd: 25 },
+    ];
+    expect(() => validateProfile(bad)).toThrow();
+  });
+
   it('menolak band yang tumpang tindih / tidak kontigu', () => {
     const bad = clone(BANDED_TEST_PROFILE) as QcCriteriaProfile;
     bad.analytes.Al!.ccv.bands = [

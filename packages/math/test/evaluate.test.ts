@@ -294,6 +294,51 @@ describe('evaluateCalibration — validasi & soft-flag', () => {
     ];
     expect(() => evaluateCalibration(batch(missingWeight))).toThrow(/weight|volume|df/i);
   });
+
+  it('menolak spike atau duplicate bila parentSampleId tidak ditemukan (tidak boleh di-skip diam-diam)', () => {
+    const missingSpikeParent: SampleRow[] = [
+      { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: 0, Pb: 0 } },
+      {
+        sampleId: 'SP-Orphan',
+        sampleType: 'spike',
+        parentSampleId: 'TIDAK-ADA',
+        ...base,
+        spikeAdded: { Al: 10, Pb: 5 },
+        readings: { Al: AL(20), Pb: PB(15) },
+      },
+    ];
+    expect(() => evaluateCalibration(batch(missingSpikeParent))).toThrow(/TIDAK-ADA|parent/i);
+
+    const missingDupParent: SampleRow[] = [
+      { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: 0, Pb: 0 } },
+      {
+        sampleId: 'DUP-Orphan',
+        sampleType: 'duplicate',
+        parentSampleId: 'TIDAK-ADA',
+        ...base,
+        readings: { Al: AL(20), Pb: PB(15) },
+      },
+    ];
+    expect(() => evaluateCalibration(batch(missingDupParent))).toThrow(/TIDAK-ADA|parent/i);
+  });
+
+  it('menolak spike bila spikeAdded untuk analit tidak ditemukan dengan pesan menyebut analyte dan sampleId (bukan fallback ?? 0)', () => {
+    const missingSpikeAdded: SampleRow[] = [
+      { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: 0, Pb: 0 } },
+      { sampleId: 'S1', sampleType: 'sample', ...base, readings: { Al: AL(11), Pb: PB(12) } },
+      {
+        sampleId: 'SP-Missing',
+        sampleType: 'spike',
+        parentSampleId: 'S1',
+        ...base,
+        spikeAdded: { Pb: 5 }, // Al sengaja dikosongkan
+        readings: { Al: AL(20), Pb: PB(17) },
+      },
+    ];
+    expect(() => evaluateCalibration(batch(missingSpikeAdded))).toThrow(
+      /Al.*SP-Missing|SP-Missing.*Al/i,
+    );
+  });
 });
 
 describe('evaluateCalibration — cross-reference data lab nyata (docs/Olah data ICP-OES.xlsx, Logam Mo)', () => {

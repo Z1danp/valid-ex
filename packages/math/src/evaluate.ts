@@ -343,17 +343,33 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
 
       // search parentSample
       const parentSample = input.samples.find((s) => s.sampleId === sample.parentSampleId);
+      if ((sample.sampleType === 'spike' || sample.sampleType === 'duplicate') && !parentSample) {
+        throw new Error(
+          `Parent sample '${sample.parentSampleId}' for ${sample.sampleType} sample '${sample.sampleId}' is not found`,
+        );
+      }
       // spikeRecovery
       if (sample.sampleType === 'spike' && parentSample) {
+        const parentReading = parentSample.readings[analyte];
+        if (parentReading === undefined || parentReading === null) {
+          throw new Error(
+            `Reading for analyte ${analyte} is not found in parent sample ${parentSample.sampleId}`,
+          );
+        }
         const cUnspikeNet =
           (input.inputMode === 'raw_signal'
             ? inverseConcentration(
-                parentSample.readings[analyte] ?? 0,
+                parentReading,
                 analyteContext[analyte]!.metrics.slope,
                 analyteContext[analyte]!.metrics.intercept,
               )
-            : (parentSample.readings[analyte] ?? 0)) - analyteContext[analyte]!.cBlank;
-        const spikeAdded = sample.spikeAdded?.[analyte] ?? 0;
+            : parentReading) - analyteContext[analyte]!.cBlank;
+        const spikeAdded = sample.spikeAdded?.[analyte];
+        if (spikeAdded === undefined || spikeAdded === null) {
+          throw new Error(
+            `Spike added concentration for analyte ${analyte} is not found in sample ${sample.sampleId}`,
+          );
+        }
         const recovery = spikeRecovery(cNet, cUnspikeNet, spikeAdded);
         analytesResult[analyte].spikeRecovery = recovery;
         const band = selectRecoveryBand(criteria.spike.bands, spikeAdded);
@@ -381,14 +397,20 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
       }
       // rpd
       if (sample.sampleType === 'duplicate' && parentSample) {
+        const parentReading = parentSample.readings[analyte];
+        if (parentReading === undefined || parentReading === null) {
+          throw new Error(
+            `Reading for analyte ${analyte} is not found in parent sample ${parentSample.sampleId}`,
+          );
+        }
         const cPairNet =
           (input.inputMode === 'raw_signal'
             ? inverseConcentration(
-                parentSample.readings[analyte] ?? 0,
+                parentReading,
                 analyteContext[analyte]!.metrics.slope,
                 analyteContext[analyte]!.metrics.intercept,
               )
-            : (parentSample.readings[analyte] ?? 0)) - analyteContext[analyte]!.cBlank;
+            : parentReading) - analyteContext[analyte]!.cBlank;
         const rpd = relativePercentDifference(cPairNet, cNet);
         analytesResult[analyte].rpd = rpd;
         const meanCNet = (cPairNet + cNet) / 2;

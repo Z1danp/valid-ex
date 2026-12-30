@@ -75,6 +75,13 @@ function validateRpdBands(bands: RpdBand[], analyte: string, solutionConcUnit: s
       throw new Error(`QcType 'Duplicate' for analyte '${analyte}' has maxRpd <= 0 at index ${i}`);
     }
 
+    // tolak band yang tidak diakhiri catch-all
+    if (band?.maxConc !== null && isLast) {
+      throw new Error(
+        `QcType 'Duplicate' for analyte '${analyte}' must end with a catch-all band (maxConc: null)`,
+      );
+    }
+
     // tolak band berbatas finit tanpa solutionConcUnit
     if (band?.maxConc !== null && !solutionConcUnit) {
       throw new Error(
