@@ -318,7 +318,7 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
             analyte,
             actual: `ccvRecovery = ${recovery}`,
             appliedCriteria: {
-              bandMaxConc: null,
+              bandMaxConc: band.maxConc,
               max: band.maxRecovery,
               min: band.minRecovery,
               testValue: expected,
@@ -344,9 +344,10 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
                 analyteContext[analyte]!.metrics.intercept,
               )
             : (parentSample.readings[analyte] ?? 0)) - analyteContext[analyte]!.cBlank;
-        const recovery = spikeRecovery(cNet, cUnspikeNet, sample.spikeAdded?.[analyte] ?? 0);
+        const spikeAdded = sample.spikeAdded?.[analyte] ?? 0;
+        const recovery = spikeRecovery(cNet, cUnspikeNet, spikeAdded);
         analytesResult[analyte].spikeRecovery = recovery;
-        const band = selectRecoveryBand(criteria.spike.bands, sample.spikeAdded?.[analyte] ?? 0);
+        const band = selectRecoveryBand(criteria.spike.bands, spikeAdded);
         if (band === null) {
           throw new Error(`Recovery band for analyte ${analyte} is not found`);
         }
@@ -356,10 +357,10 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
             analyte,
             actual: `spikeRecovery = ${recovery}`,
             appliedCriteria: {
-              bandMaxConc: null,
+              bandMaxConc: band.maxConc,
               max: band.maxRecovery,
               min: band.minRecovery,
-              testValue: recovery,
+              testValue: spikeAdded,
             },
             expected: `spikeRecovery >= ${band.minRecovery} && spikeRecovery <= ${band.maxRecovery}`,
             message:
@@ -381,7 +382,8 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
             : (parentSample.readings[analyte] ?? 0)) - analyteContext[analyte]!.cBlank;
         const rpd = relativePercentDifference(cPairNet, cNet);
         analytesResult[analyte].rpd = rpd;
-        const band = selectRpdBand(criteria.duplicate.bands, parentSample.readings[analyte] ?? 0);
+        const meanCNet = (cPairNet + cNet) / 2;
+        const band = selectRpdBand(criteria.duplicate.bands, meanCNet);
         if (band === null) {
           throw new Error(`RPD band for analyte ${analyte} is not found`);
         }
@@ -394,7 +396,7 @@ export function evaluateCalibration(input: CalibrationInput): CalibrationOutput 
               bandMaxConc: band.maxConc,
               max: band.maxRpd,
               min: null,
-              testValue: rpd,
+              testValue: meanCNet,
             },
             expected: `rpd <= ${band.maxRpd}`,
             message: 'RPD must be between the minimum and maximum RPD specified in the QC profile.',

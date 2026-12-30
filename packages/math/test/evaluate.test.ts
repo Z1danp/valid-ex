@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateCalibration } from '../src/evaluate';
 import type { CalibrationInput, SampleRow, StandardRow } from '../src/types';
-import { SOP_QC_PROFILE } from './fixtures/profiles';
+import { BANDED_TEST_PROFILE, SOP_QC_PROFILE } from './fixtures/profiles';
 
 const rel = (a: number, e: number) => (e === 0 ? Math.abs(a) : Math.abs((a - e) / e));
 
@@ -432,5 +432,148 @@ describe('evaluateCalibration — cross-reference data lab nyata (docs/Olah data
 
     expect(row('Cek Std').analytes.Mo!.ccvRecovery).toBe(100);
     expect(row('Cek Std').analytes.Mo!.reportedValue).toBe('0.500 ppm');
+  });
+});
+
+describe('evaluateCalibration — profil ber-band (BANDED_TEST_PROFILE)', () => {
+  const bandedStandards: StandardRow[] = levels.map((x) => ({
+    standardName: x === 0 ? 'Blank' : `Std ${x}`,
+    readings: { Al: { nominalConc: x, signal: AL(x) } },
+  }));
+
+  function bandedBatch(samples: SampleRow[]): CalibrationInput {
+    return {
+      title: 'Banded QC Evaluation',
+      instrument: 'ICP-MS',
+      inputMode: 'raw_signal',
+      units: {
+        solutionConcUnit: 'ppb',
+        solidResultUnit: 'mg/kg',
+        weightUnit: 'g',
+        volumeUnit: 'mL',
+        signalUnit: 'cps',
+      },
+      analytes: ['Al'],
+      standards: bandedStandards,
+      samples,
+      qcProfile: BANDED_TEST_PROFILE,
+    };
+  }
+
+  it('memilih band DUPLICATE_RPD memakai mean C_net, bukan sinyal mentah induk', () => {
+    // S1: cRaw=5.5 (signal=16 cps), cNet=5.0 ppb; D1: cRaw=7.2 (signal=19.4 cps), cNet=6.7 ppb
+    // mean C_net = 5.85 ppb (< 10 -> band maxRpd 30%). RPD = 1.7 / 5.85 * 100 ≈ 29.06% -> PASSED.
+    // Bila salah memakai signal induk (16 >= 10), jatuh ke band maxRpd 25% -> FALSE INVALID_QC.
+    const out = evaluateCalibration(
+      bandedBatch([
+        { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: AL(0.5) } },
+        { sampleId: 'S1', sampleType: 'sample', ...base, readings: { Al: AL(5.5) } },
+        {
+          sampleId: 'D1',
+          sampleType: 'duplicate',
+          parentSampleId: 'S1',
+          ...base,
+          readings: { Al: AL(7.2) },
+        },
+      ]),
+    );
+
+    expect(out.qcStatus).toBe('PASSED');
+    expect(out.qcViolations).toEqual([]);
+  });
+
+  it('mencatat appliedCriteria (bandMaxConc dan testValue konsentrasi) dengan benar untuk CCV, spike, dan duplo', () => {
+    // Semua memakai band pertama (< 10 ppb) dari BANDED_TEST_PROFILE:
+    // - CCV-Low: expected=5, cRaw=6 -> recovery=120% (> 115%)
+    // - SP-Low: spikeAdded=5, cNet=13, cUnspikeNet=5 -> recovery=160% (> 150%)
+    // - D2: cNet=8, cPairNet=5 -> mean C_net=6.5, RPD ≈ 46.15% (> 30%)
+    const out = evaluateCalibration(
+      bandedBatch([
+        { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: AL(0.5) } },
+        { sampleId: 'S1', sampleType: 'sample', ...base, readings: { Al: AL(5.5) } },
+        {
+          sampleId: 'CCV-Low',
+          sampleType: 'ccv',
+          ...nullPrep,
+          expectedConc: { Al: 5 },
+          readings: { Al: AL(6) },
+        },
+        {
+          sampleId: 'SP-Low',
+          sampleType: 'spike',
+          parentSampleId: 'S1',
+          ...base,
+          spikeAdded: { Al: 5 },
+          readings: { Al: AL(13.5) },
+        },
+        {
+          sampleId: 'D2',
+          sampleType: 'duplicate',
+          parentSampleId: 'S1',
+          ...base,
+          readings: { Al: AL(8.5) },
+        },
+      ]),
+    );
+
+    const ccv = out.qcViolations.find((v) => v.rule === 'CCV_RECOVERY')!;
+    expect(ccv.profileVersion).toBe(2);
+    expect(ccv.appliedCriteria).toEqual({
+      testValue: 5,
+      bandMaxConc: 10,
+      min: 85,
+      max: 115,
+    });
+
+    const spike = out.qcViolations.find((v) => v.rule === 'SPIKE_RECOVERY')!;
+    expect(spike.profileVersion).toBe(2);
+    expect(spike.appliedCriteria).toEqual({
+      testValue: 5,
+      bandMaxConc: 10,
+      min: 50,
+      max: 150,
+    });
+
+    const dup = out.qcViolations.find((v) => v.rule === 'DUPLICATE_RPD')!;
+    expect(dup.profileVersion).toBe(2);
+    expect(dup.appliedCriteria.bandMaxConc).toBe(10);
+    expect(dup.appliedCriteria.min).toBeNull();
+    expect(dup.appliedCriteria.max).toBe(30);
+    expect(rel(dup.appliedCriteria.testValue!, 6.5)).toBeLessThan(1e-12);
+  });
+
+  it('menolak profil ber-band bila solutionConcUnit profil berbeda dari satuan batch (fail-fast)', () => {
+    const mismatchInput: CalibrationInput = {
+      ...bandedBatch([
+        { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: AL(0.5) } },
+        { sampleId: 'S1', sampleType: 'sample', ...base, readings: { Al: AL(5.5) } },
+      ]),
+      units: {
+        solutionConcUnit: 'ppm', // BANDED_TEST_PROFILE bersatuan 'ppb'
+        solidResultUnit: 'mg/kg',
+        weightUnit: 'g',
+        volumeUnit: 'mL',
+        signalUnit: 'cps',
+      },
+    };
+
+    expect(() => evaluateCalibration(mismatchInput)).toThrow(/ppb.*ppm|ppm.*ppb/i);
+  });
+
+  it('tetap menerima profil flat (semua band maxConc: null) meski solutionConcUnit profil berbeda dari batch', () => {
+    const flatWithDifferentUnit = {
+      ...SOP_QC_PROFILE,
+      solutionConcUnit: 'ppm' as const,
+    };
+
+    const input: CalibrationInput = {
+      ...bandedBatch([
+        { sampleId: 'MB', sampleType: 'blank_method', ...nullPrep, readings: { Al: AL(0.5) } },
+        { sampleId: 'S1', sampleType: 'sample', ...base, readings: { Al: AL(5.5) } },
+      ]),
+      qcProfile: flatWithDifferentUnit,
+    };
+
+    expect(() => evaluateCalibration(input)).not.toThrow();
   });
 });
